@@ -1,6 +1,6 @@
 # 创作 HoldQuit 动画包
 
-[返回首页](../README.md) · [English](Effects.en.md)
+[返回首页](../README.zh-CN.md) · [English](Effects.en.md)
 
 ## 用编辑器制作
 

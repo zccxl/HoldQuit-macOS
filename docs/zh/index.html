@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HoldQuit — 长按 ⌘Q 退出，防止 Mac 误触退出应用</title>
+  <meta name="description" content="HoldQuit 是免费的 Mac 开源菜单栏工具。按住 Command+Q 才退出，提前松手就能取消。在线体验 16 种动画，为每个应用指定效果，制作并分享 JSON 动画包。">
+  <meta name="google-site-verification" content="afOKfYdkV9Wtztb-FkzVINsqo6uRMe2GMSa21PXxsFc">
+  <meta name="theme-color" content="#faf9ff">
+  <link rel="canonical" href="https://zccxl.github.io/HoldQuit-macOS/zh/">
+  <link rel="alternate" hreflang="en" href="https://zccxl.github.io/HoldQuit-macOS/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://zccxl.github.io/HoldQuit-macOS/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://zccxl.github.io/HoldQuit-macOS/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HoldQuit">
+  <meta property="og:url" content="https://zccxl.github.io/HoldQuit-macOS/zh/">
+  <meta property="og:title" content="HoldQuit — 长按 ⌘Q 退出，防止 Mac 误触退出应用">
+  <meta property="og:description" content="HoldQuit 是免费的 Mac 开源菜单栏工具。按住 Command+Q 才退出，提前松手就能取消。在线体验 16 种动画，为每个应用指定效果，制作并分享 JSON 动画包。">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://zccxl.github.io/HoldQuit-macOS/media/cover-zh.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="HoldQuit 快捷键与星轨、熔金和像素三种动画">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="HoldQuit — 长按 ⌘Q 退出，防止 Mac 误触退出应用">
+  <meta name="twitter:description" content="HoldQuit 是免费的 Mac 开源菜单栏工具。按住 Command+Q 才退出，提前松手就能取消。在线体验 16 种动画，为每个应用指定效果，制作并分享 JSON 动画包。">
+  <meta name="twitter:image" content="https://zccxl.github.io/HoldQuit-macOS/media/cover-zh.jpg">
+  <link rel="icon" href="../assets/holdquit.png">
+  <link rel="preload" href="../assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "HoldQuit",
+  "url": "https://zccxl.github.io/HoldQuit-macOS/zh/",
+  "description": "HoldQuit 是免费的 Mac 开源菜单栏工具。按住 Command+Q 才退出，提前松手就能取消。在线体验 16 种动画，为每个应用指定效果，制作并分享 JSON 动画包。",
+  "operatingSystem": "macOS 14+",
+  "softwareVersion": "2.5.0",
+  "applicationCategory": "UtilitiesApplication",
+  "inLanguage": "zh-Hans",
+  "image": "https://zccxl.github.io/HoldQuit-macOS/media/cover-zh.jpg",
+  "screenshot": "https://zccxl.github.io/HoldQuit-macOS/images/library.png",
+  "downloadUrl": "https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.5.0/HoldQuit-2.5.0.dmg",
+  "license": "https://github.com/zccxl/HoldQuit-macOS/blob/main/LICENSE",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "zccxl",
+    "url": "https://github.com/zccxl"
+  }
+}
+  </script>
+
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <main>
+  <div class="intro" id="top">
+    <header class="wrap">
+      <a class="brand" href="#top"><img width="36" height="36" src="../assets/holdquit.png" alt="">HoldQuit</a>
+      <nav aria-label="主导航">
+        <a href="#effects">动画体验</a>
+        <a href="#customize">自定义</a>
+        <a href="#install">安装</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+      <div class="links">
+        <a href="../" class="lang" lang="en" hreflang="en"><i class="globe" aria-hidden="true"></i>English</a>
+        <a class="source" href="https://github.com/zccxl/HoldQuit-macOS">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <section id="main" class="hero wrap">
+      <div class="pitch">
+        <h1 aria-label="按住 Command Q 再退出。">按住 <span class="hotkey"><i class="command" aria-hidden="true"></i>Q</span><br>再退出。</h1>
+        <p>防止在 Mac 上误按退出。按满才会退出应用，提前松手就能继续手头的工作。</p>
+        <div class="actions">
+          <a class="action primary" href="https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.5.0/HoldQuit-2.5.0.dmg"><i class="down" aria-hidden="true">↓</i>下载 Mac 版</a>
+          <a class="action watch" href="../media/holdquit-zh.mp4"><i class="play" aria-hidden="true"></i>观看演示</a>
+        </div>
+        <div class="meta">免费开源 <b>·</b> macOS 14+ <b>·</b> v2.5.0</div>
+      </div>
+      <div class="key-art">
+        <div class="paths" aria-hidden="true"><i></i><i></i><i></i><em>✦</em><em>✦</em><em>✦</em><em>✦</em></div>
+        <button class="demo hero-demo" type="button" aria-label="长按体验模拟退出" data-state="idle">
+          <img class="keys" src="../assets/keys.webp" width="1347" height="868" alt="" fetchpriority="high">
+          <span class="visor"><canvas width="360" height="360" aria-hidden="true"></canvas></span>
+          <span class="hint"><i class="pointer" aria-hidden="true"></i><span class="status">按住键帽试一试</span></span>
+        </button>
+      </div>
+    </section>
+  </div>
+  <section class="effects" id="effects" aria-labelledby="effects-title">
+    <div class="wrap">
+      <div class="section-top">
+        <h2 id="effects-title">16 种退出动画。</h2>
+        <p>选择动画，按住页面按钮 0.9 秒模拟退出，提前松手就能取消。</p>
+      </div>
+      <div class="studio">
+        <div class="monitor">
+          <button type="button" class="demo sample-demo" data-state="idle">
+            <span class="stage"><img src="../assets/fx/orbit-still.webp" alt="" width="220" height="220"><canvas width="360" height="360" aria-hidden="true"></canvas></span>
+            <span class="hint"><i class="command" aria-hidden="true"></i>Q <span class="status">按住体验</span></span>
+          </button>
+          <span class="readout" aria-live="polite"></span>
+        </div>
+        <div class="gallery" aria-label="选择动画" role="group">
+          <button class="sample" type="button" data-effect="orbit" data-ms="600" aria-pressed="true">
+            <img src="../assets/fx/orbit-still.webp" width="90" height="90" alt=""><span>星轨</span>
+          </button>
+          <button class="sample" type="button" data-effect="ember" data-ms="700" aria-pressed="false">
+            <img src="../assets/fx/ember-still.webp" width="90" height="90" alt=""><span>熔金</span>
+          </button>
+          <button class="sample" type="button" data-effect="lock" data-ms="700" aria-pressed="false">
+            <img src="../assets/fx/lock-still.webp" width="90" height="90" alt=""><span>锁定</span>
+          </button>
+          <button class="sample" type="button" data-effect="pixel" data-ms="700" aria-pressed="false">
+            <img src="../assets/fx/pixel-still.webp" width="90" height="90" alt=""><span>像素</span>
+          </button>
+          <button class="sample" type="button" data-effect="hole" data-ms="520" aria-pressed="false">
+            <img src="../assets/fx/hole-still.webp" width="90" height="90" alt=""><span>黑洞</span>
+          </button>
+          <button class="sample" type="button" data-effect="shatter" data-ms="520" aria-pressed="false">
+            <img src="../assets/fx/shatter-still.webp" width="90" height="90" alt=""><span>碎裂</span>
+          </button>
+          <button class="sample" type="button" data-effect="fuse" data-ms="700" aria-pressed="false">
+            <img src="../assets/fx/fuse-still.webp" width="90" height="90" alt=""><span>引信</span>
+          </button>
+          <button class="sample" type="button" data-effect="overload" data-ms="600" aria-pressed="false">
+            <img src="../assets/fx/overload-still.webp" width="90" height="90" alt=""><span>过载</span>
+          </button>
+          <button class="sample" type="button" data-effect="warp" data-ms="520" aria-pressed="false">
+            <img src="../assets/fx/warp-still.webp" width="90" height="90" alt=""><span>跃迁</span>
+          </button>
+          <button class="sample" type="button" data-effect="lightning" data-ms="600" aria-pressed="false">
+            <img src="../assets/fx/lightning-still.webp" width="90" height="90" alt=""><span>雷击</span>
+          </button>
+          <button class="sample" type="button" data-effect="slash" data-ms="600" aria-pressed="false">
+            <img src="../assets/fx/slash-still.webp" width="90" height="90" alt=""><span>斩击</span>
+          </button>
+          <button class="sample" type="button" data-effect="charge" data-ms="600" aria-pressed="false">
+            <img src="../assets/fx/charge-still.webp" width="90" height="90" alt=""><span>充能</span>
+          </button>
+          <button class="sample" type="button" data-effect="burn" data-ms="750" aria-pressed="false">
+            <img src="../assets/fx/burn-still.webp" width="90" height="90" alt=""><span>燃烧</span>
+          </button>
+          <button class="sample" type="button" data-effect="dust" data-ms="750" aria-pressed="false">
+            <img src="../assets/fx/dust-still.webp" width="90" height="90" alt=""><span>消散</span>
+          </button>
+          <button class="sample" type="button" data-effect="flood" data-ms="700" aria-pressed="false">
+            <img src="../assets/fx/flood-still.webp" width="90" height="90" alt=""><span>灌注</span>
+          </button>
+          <button class="sample" type="button" data-effect="crt" data-ms="460" aria-pressed="false">
+            <img src="../assets/fx/crt-still.webp" width="90" height="90" alt=""><span>关机</span>
+          </button>
+        </div>
+      </div>
+      <noscript><img class="fallback" src="../images/effects.gif" alt="Orbit, Ember, Lock-on, Pixel"></noscript>
+    </div>
+  </section>
+  <section class="personal wrap" id="customize">
+    <div class="feature">
+      <div>
+        <h2>自己设计动画。</h2>
+        <p>给星轨加到五条光轨，按满后再放一束火花。用可视化编辑器调整颜色、速度与光效，导出一个 JSON 文件就能分享。</p>
+        <a class="textlink" href="https://github.com/zccxl/HoldQuit-macOS/blob/main/docs/Effects.md">查看动画创作指南 ↗</a>
+      </div>
+      <figure><img src="../assets/editor.webp" alt="动画编辑器中的五条光轨和进度环" loading="lazy" width="1172" height="1084"></figure>
+    </div>
+    <div class="feature">
+      <div>
+        <h2>每个应用，单独设定。</h2>
+        <p>给 Safari 选黑洞，给终端选熔金。想让某个应用自己处理 ⌘Q，就把它加入例外列表。访达已默认加入。</p>
+      </div>
+      <figure><img src="../assets/rules.webp" alt="Safari 和终端的退出规则以及访达例外" loading="lazy" width="1292" height="1130"></figure>
+    </div>
+  </section>
+  <section id="install" class="install">
+    <div class="wrap">
+      <h2>安装 HoldQuit。</h2>
+      <p>适用于 macOS 14 及以上的 Apple 芯片和 Intel Mac。应用界面为简体中文。</p>
+      <ol>
+        <li>
+          <div class="illustration drag" aria-hidden="true"><img width="58" height="58" src="../assets/holdquit.png" alt=""><span>⟶</span><i class="folder"></i></div>
+          <h3>拖入应用程序</h3>
+          <p>打开 DMG，把 HoldQuit 拖入「应用程序」，然后从「应用程序」中打开它。</p>
+        </li>
+        <li>
+          <div class="illustration allow" aria-hidden="true"><span>仍要打开</span></div>
+          <h3>确认首次打开</h3>
+          <p>本版使用自签名证书。若系统无法验证，确认安装包来自本项目后，在「系统设置 → 隐私与安全性」找到 HoldQuit，点「仍要打开」。</p>
+        </li>
+        <li>
+          <div class="illustration toggle" aria-hidden="true"><img width="30" height="30" src="../assets/holdquit.png" alt="">HoldQuit<i></i></div>
+          <h3>开启辅助功能</h3>
+          <p>在「隐私与安全性 → 辅助功能」中打开 HoldQuit，再通过菜单栏进入「通用」试按快捷键。</p>
+        </li>
+      </ol>
+      <a class="action primary" href="https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.5.0/HoldQuit-2.5.0.dmg"><i class="down" aria-hidden="true">↓</i>下载 Mac 版</a>
+    </div>
+  </section>
+  <section class="faq wrap" id="faq">
+    <h2>常见问题</h2>
+    <div>
+        <details><summary>没按够时间就松手会怎样？</summary><p>图标会弹回，应用继续运行。切换应用、改变 Q 的键位或按下其他键，也会取消本次退出。按满后系统发出正常的退出请求，应用仍可以询问是否保存。</p></details>
+        <details><summary>能调整按住时长、减少动画吗？</summary><p>在「通用」中可以把按住时长从默认的 0.3 秒调整到 0.2 至 1 秒。开启 macOS 的「减弱动态效果」后，HoldQuit 使用静态图标、进度条和淡出。</p></details>
+        <details><summary>为什么需要辅助功能权限？</summary><p>HoldQuit 需要在快捷键传给前台应用之前拦截 ⌘Q。按键判断和动画渲染都在本机完成。诊断日志可能包含应用名称、进程号和按住时长，保存在本机，按 30 天清理。</p></details>
+        <details><summary>首次打开时提示无法验证开发者怎么办？</summary><p>安装包使用自签名证书，尚未经过 Apple 公证。确认来源后，按上面的「仍要打开」步骤操作，即可单独为 HoldQuit 添加例外。 <a href="https://support.apple.com/zh-cn/102445">查看 Apple 操作说明 ↗</a></p></details>
+        <details><summary>支持哪些 Mac 和语言？</summary><p>通用安装包支持 macOS 14 及以上的 Apple 芯片和 Intel Mac。官网和指南提供中英文版本，2.5.0 应用界面为简体中文。</p></details>
+        <details><summary>HoldQuit 收费吗？</summary><p>HoldQuit 免费开源，采用 MIT 许可。你可以自行编译、修改和分享。 <a href="https://github.com/zccxl/HoldQuit-macOS">查看源码 ↗</a></p></details>
+    </div>
+  </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="#top"><img width="36" height="36" src="../assets/holdquit.png" alt="">HoldQuit</a>
+    <a href="https://github.com/zccxl/HoldQuit-macOS/releases">所有版本</a>
+    <a href="https://github.com/zccxl/HoldQuit-macOS/issues">问题反馈</a>
+    <a href="https://github.com/zccxl/HoldQuit-macOS/blob/main/LICENSE">MIT © zccxl</a>
+  </footer>
+  <dialog aria-label="HoldQuit 演示视频">
+    <button aria-label="关闭">×</button>
+    <video controls playsinline preload="none" aria-label="HoldQuit 功能演示，画面含文字说明"></video>
+  </dialog>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Create a HoldQuit effect
 
-[Back to the project](../README.en.md) · [简体中文](Effects.md)
+[Back to the project](../README.md) · [简体中文](Effects.md)
 
 ## Start in the editor
 

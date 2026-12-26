@@ -1,47 +1,47 @@
 # HoldQuit
 
-[English](README.en.md) · [动画包创作指南](docs/Effects.md) · [开发与测试](docs/Development.md) · [MIT](LICENSE)
+[简体中文](README.zh-CN.md) · [Website](https://zccxl.github.io/HoldQuit-macOS/) · [Create an effect](docs/Effects.en.md) · [Development notes (中文)](docs/Development.md) · [MIT](LICENSE)
 
-**按住 ⌘Q 才退出，提前松手就能撤回。** HoldQuit 是一款 macOS 菜单栏应用。按下快捷键时，屏幕中央会出现当前应用的图标，动画跟随按住进度播放。按满后，应用收到正常的退出请求，仍可弹出保存对话框。
+**Hold ⌘Q to quit. Release early to cancel.** HoldQuit is a free macOS menu bar app that prevents accidental Command+Q quits. While you hold the shortcut, the frontmost app’s icon animates at the center of its display. Once the timer fills, HoldQuit requests a normal quit so the app can still ask you to save your work.
 
-**[下载 HoldQuit 2.5.0 · 通用 DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.5.0/HoldQuit-2.5.0.dmg)** · [所有版本](https://github.com/zccxl/HoldQuit-macOS/releases)
+**[Download HoldQuit 2.5.0 · Universal DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.5.0/HoldQuit-2.5.0.dmg)** · [Try all 16 effects](https://zccxl.github.io/HoldQuit-macOS/#effects) · [Watch the 22-second demo](https://zccxl.github.io/HoldQuit-macOS/media/holdquit.mp4) · [All releases](https://github.com/zccxl/HoldQuit-macOS/releases)
 
-![星轨、熔金、锁定和像素四种动画随按住进度播放，再分别收尾](docs/images/effects.gif)
+![Orbit, Ember, Lock-on and Pixel playing through the hold and finish phases](docs/images/effects.gif)
 
-*图中用 HoldQuit 自身图标并排演示四种动画，按住时长设为 1 秒。实际使用时只显示当前应用的动画。*
+*Four effects shown side by side with HoldQuit’s own icon and a one-second hold. In use, you see one effect with the active app’s icon.*
 
-## 下载与首次使用
+## Download and first run
 
-需要 macOS 14 或更新版本，支持 Apple 芯片和 Intel。界面语言为简体中文。
+Requires macOS 14 or later on Apple silicon or Intel. The app interface is in Simplified Chinese.
 
-1. 打开下载的 `HoldQuit-2.5.0.dmg`，把 HoldQuit 拖到「应用程序」，再从「应用程序」打开它。
-2. 当前版本使用自签名证书，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者或无法检查软件，先关闭提示。确认安装包来自本项目后，在「系统设置 → 隐私与安全性」里向下滚动，找到 HoldQuit，点「仍要打开」并确认。此操作只为 HoldQuit 添加例外。[Apple 操作说明](https://support.apple.com/zh-cn/102445)
-3. 在「系统设置 → 隐私与安全性 → 辅助功能」里打开 HoldQuit，允许它拦截 ⌘Q。
-4. 在菜单栏打开 HoldQuit 设置。在「通用」里试按 ⌘Q，这里会显示按住时间和判断结果。默认时长为 0.3 秒，可调到 0.2–1 秒。
-5. 在「动画库」点一张卡片即可预览并设为默认。只想看效果，可以在卡片的「…」菜单里选「预览」。
+1. Open `HoldQuit-2.5.0.dmg`, drag HoldQuit to Applications, and launch it from there.
+2. This build is self-signed and has not been notarized by Apple. If macOS cannot verify the developer or check the app, dismiss the alert. Once you have confirmed the download came from this project, scroll down in **System Settings → Privacy & Security**, find HoldQuit, choose **Open Anyway**, and confirm. The exception applies only to HoldQuit. [Apple’s instructions](https://support.apple.com/en-us/102445)
+3. Open **System Settings → Privacy & Security → Accessibility** and enable HoldQuit so it can intercept ⌘Q.
+4. Open settings from the menu bar. Try ⌘Q in **通用** (General) to see the elapsed time and whether the hold would have triggered a quit. The default is 0.3 seconds, adjustable from 0.2 to 1 second.
+5. Open **动画库** (Effect Library). Click a card to preview it and set it as your default, or choose **预览** (Preview) from its “…” menu to try it first.
 
-按住期间切换应用、按下其他键或改变 Q 的键位都会取消这次退出。系统开启「减弱动态效果」时，HoldQuit 改用静态图标、进度条和淡出。
+Switching apps, pressing another key, or changing the keyboard mapping for Q cancels a hold. With Reduce Motion enabled, HoldQuit uses a static icon, a progress bar, and a fade.
 
-## 让不同的应用有不同的退出动画
+## Choose an effect for each app
 
-在「应用规则」里添加应用，选择动画，点播放按钮即可用该应用的图标预览。比如给 Safari 选「黑洞」，给终端选「熔金」，其他应用用「星轨」。
+In **应用规则** (App Rules), add an app, select an effect, and press play to preview it with that app’s icon. Try Black Hole for Safari, Ember for Terminal, and Orbit as the default.
 
-「不拦截的应用」优先级最高，默认包含访达。把应用移出例外列表，会恢复之前为它指定的动画。移除动画规则则会跟随默认设置。
-
-<p align="center">
-  <img src="docs/images/library.png" width="48%" alt="动画库中的 16 个内置动画">
-  <img src="docs/images/rules.png" width="48%" alt="Safari 和终端的动画规则以及访达例外">
-</p>
-
-## 做一个自己的动画
-
-打开「动画库 → 新建动画」，或选中喜欢的效果，点「复制并编辑」。试试把「星轨」的光轨从 3 条改到 5 条，再在「按满后」加一层火花。可以实时调整主题色、光效、速度、半径、线宽和数量，点「播放完整动画」试看，满意后再保存。
+Apps in **不拦截的应用** handle ⌘Q themselves. Finder starts on this list. Removing an exception restores the app’s previous effect rule. Removing the rule makes the app follow the default.
 
 <p align="center">
-  <img src="docs/images/editor.png" width="570" alt="编辑极光星轨，调节进度环半径、线宽、光轨数量和运动速度">
+  <img src="docs/images/library.png" width="48%" alt="All 16 built-in effects in the library">
+  <img src="docs/images/rules.png" width="48%" alt="Safari and Terminal rules with an exception for Finder">
 </p>
 
-每个动画包是一个包含 `effect.json` 的文件夹。卡片的「…」菜单可导出 JSON，收到文件的人可以直接导入。也可以点「打开动画文件夹」，把整个包放进去。保存后会自动刷新，下次按键即生效。
+## Design your own
+
+Select **新建动画** (New Effect) or **复制并编辑** (Duplicate and Edit). Start with Orbit, change three trails to five, then add sparks to **按满后** (Finish). Adjust the color, glow, speed, radius, line width, and count. Play the whole animation before saving.
+
+<p align="center">
+  <img src="docs/images/editor.png" width="570" alt="Customizing a progress ring and five orbiting trails in the editor">
+</p>
+
+Each effect is a folder containing one `effect.json` file. Export a JSON file from the card menu and share it. The recipient can import the file or drop the whole folder into the library. HoldQuit reloads changes automatically for the next hold.
 
 ```text
 ~/Library/Application Support/HoldQuit/Effects/
@@ -49,27 +49,27 @@
     └── effect.json
 ```
 
-16 个内置包也使用这套格式。可以从[星轨](Resources/Effects/orbit/effect.json)和[熔金](Resources/Effects/ember/effect.json)开始，查看[完整字段、范围和示例](docs/Effects.md)。
+The 16 bundled effects use the same format. Start with [Orbit](Resources/Effects/orbit/effect.json) or [Ember](Resources/Effects/ember/effect.json), then explore the [format and example](docs/Effects.en.md).
 
-## 从源码安装
+## Build from source
 
-在装有 Xcode 和 Swift 6 工具链的 Mac 上，从仓库根目录运行以下命令。
+Install Xcode with a Swift 6 toolchain. From the repository root, run these commands.
 
 ```sh
 scripts/make-cert.sh
 scripts/install.sh
 ```
 
-第一条命令在登录钥匙串中创建本机代码签名证书 `HoldQuit Dev`，每台 Mac 执行一次。第二条命令编译、安装并启动 `/Applications/HoldQuit.app`。若只想生成应用，可用 `scripts/build.sh`，产物在 `dist/`。
+The first command creates a local code signing identity named `HoldQuit Dev` in your login keychain. Run it once per Mac. The second command builds, installs, and opens `/Applications/HoldQuit.app`. To build a copy in `dist/`, run `scripts/build.sh`.
 
-运行 `scripts/package.sh` 可在 `dist/` 生成通用 DMG。编译和使用本机签名均可免费完成。
+Run `scripts/package.sh` to create a universal DMG in `dist/`. You can build and sign locally for free.
 
-## 权限与数据
+## Permissions and data
 
-辅助功能权限用于识别和拦截快捷键。按键判断、应用规则和动画渲染均在本机完成。动画包只能描述绘图参数，不能执行脚本、监听键盘或发出退出请求。日志保存在 `~/Library/Logs/HoldQuit.log`，包括应用名称、进程号、按住时长和退出结果等诊断信息，按 30 天清理。
+HoldQuit uses Accessibility to handle the shortcut. Input processing, app rules, and rendering stay on your Mac. Effect packs contain drawing parameters. They have no scripting, keyboard, or process capabilities. The local diagnostic log in `~/Library/Logs/HoldQuit.log` includes app names, process IDs, hold durations, and quit results. Entries are pruned after 30 days.
 
-## 参与项目
+## Contribute
 
-欢迎提交动画包、错误报告和代码改进。提交动画包时，请附上 `effect.json`、预览和素材来源。反馈问题时，请说明 macOS 版本、键盘布局、目标应用和复现步骤。开发说明包含测试命令和渲染器结构。[开发与测试](docs/Development.md)
+For an effect, include `effect.json`, a preview, and credits for any assets. For a bug, include the macOS version, keyboard layout, target app, and steps to reproduce. Run `swift test` for core tests. The native integration suite, `scripts/e2e.sh`, uses the foreground briefly and needs Accessibility access for the terminal and development build.
 
 [MIT License](LICENSE) · Copyright © 2026 zccxl

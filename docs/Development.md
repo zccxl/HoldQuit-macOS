@@ -1,6 +1,6 @@
 # HoldQuit 开发与测试
 
-[返回首页](../README.md) · [动画包格式](Effects.md)
+[返回首页](../README.zh-CN.md) · [动画包格式](Effects.md)
 
 从仓库根目录执行命令。项目使用 Swift 6、Swift Package Manager 和 macOS 14 以上 SDK。构建应用包前先运行一次 `scripts/make-cert.sh`，在当前 Mac 上创建签名证书。
 
