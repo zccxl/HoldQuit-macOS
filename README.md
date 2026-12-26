@@ -20,6 +20,10 @@ Requires macOS 14 or later on Apple silicon or Intel. The interface follows your
 4. Open settings from the menu bar. Try ⌘Q in **General** to see the elapsed time and whether the hold would have triggered a quit. The default is 0.3 seconds, adjustable from 0.2 to 1 second.
 5. Open **Library**. Click a card to preview it and set it as your default, or choose **Preview** from its “…” menu to try it first.
 
+<p align="center">
+  <img src="docs/images/library-en.png" width="570" alt="All 22 built-in effects in the HoldQuit Library, with Orbit selected">
+</p>
+
 Switching apps, pressing another key, or changing the keyboard mapping for Q cancels a hold. With Reduce Motion enabled, HoldQuit uses a static icon, a progress bar, and a fade.
 
 Upgrading from 2.6 or earlier? Install 2.7.1 once from the DMG. From 2.7 onward, use **Check for Updates** in the menu bar or **Settings → General**. Confirm the download and relaunch to install. Automatic checks are opt-in. Sparkle verifies the signed feed on GitHub Pages and checks the download from GitHub Releases before extraction.
@@ -43,8 +47,7 @@ In **App Rules**, add an app, select an effect, and press play to preview it wit
 Apps in **Excluded apps** handle ⌘Q themselves. Finder starts on this list. Removing an exception restores the app’s previous effect rule. Removing the rule makes the app follow the default.
 
 <p align="center">
-  <img src="docs/images/library-en.png" width="48%" alt="Built-in effects in the library">
-  <img src="docs/images/rules-en.png" width="48%" alt="Safari and Terminal rules with an exception for Finder">
+  <img src="docs/images/rules-en.png" width="485" alt="Safari and Terminal rules with an exception for Finder">
 </p>
 
 ## Design your own

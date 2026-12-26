@@ -20,6 +20,10 @@
 4. 在菜单栏打开 HoldQuit 设置。在「通用」里试按 ⌘Q，这里会显示按住时间和判断结果。默认时长为 0.3 秒，可调到 0.2–1 秒。
 5. 在「动画库」点一张卡片即可预览并设为默认。只想看效果，可以在卡片的「…」菜单里选「预览」。
 
+<p align="center">
+  <img src="docs/images/library.png" width="570" alt="HoldQuit 动画库里的 22 款内置动画，当前选中「星轨」">
+</p>
+
 按住期间切换应用、按下其他键或改变 Q 的键位都会取消这次退出。系统开启「减弱动态效果」时，HoldQuit 改用静态图标、进度条和淡出。
 
 从 2.6 或更早的版本升级时，请先用 DMG 安装一次 2.7.1。从 2.7 开始，可在菜单栏或「设置 → 通用」中检查更新，确认后下载并重启安装。自动检查默认关闭，可在通用设置中开启。Sparkle 从 GitHub Pages 获取签名更新目录，从 GitHub Releases 下载安装包，并在解压前验证签名。
@@ -43,8 +47,7 @@
 「不拦截的应用」优先级最高，默认包含访达。把应用移出例外列表，会恢复之前为它指定的动画。移除动画规则则会跟随默认设置。
 
 <p align="center">
-  <img src="docs/images/library.png" width="48%" alt="动画库中的内置动画">
-  <img src="docs/images/rules.png" width="48%" alt="Safari 和终端的动画规则以及访达例外">
+  <img src="docs/images/rules.png" width="485" alt="Safari 和终端的动画规则以及访达例外">
 </p>
 
 ## 做一个自己的动画
