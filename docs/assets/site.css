@@ -176,7 +176,7 @@ h2 {font-size: clamp(39px,4.1vw,60px); line-height: 1.07; font-weight: 650}
 .install ol {display: grid; grid-template-columns: repeat(3,1fr); padding: 0; text-align: left; gap: 5%; margin: 57px 0 51px; list-style: none; counter-reset: steps}
 .install li {counter-increment: steps}
 h3 {font-size: 21px; letter-spacing: -.04em; font-weight: 640; margin-bottom: 13px}
-h3::before {content: counter(steps) ". "; color: var(--purple)}
+.install h3::before {content: counter(steps) ". "; color: var(--purple)}
 .illustration {background: #eae9f6; height: 142px; justify-content: center; gap: 15px; margin-bottom: 26px; border-radius: 20px}
 .drag img {border-radius: 13px; box-shadow: 0 6px 16px #10082915}
 .drag span {font-size: 28px; color: #847da2}
@@ -300,4 +300,36 @@ dialog button {position: absolute; top: 12px; right: 12px; z-index: 2; border-ra
 @media (prefers-reduced-motion: reduce) {
   :root {scroll-behavior: auto}
   *, *::before, *::after {animation: none !important; transition: none !important}
+}
+
+.store {background: #f5f4fc; padding-block: 90px}
+.store .section-top p {color: var(--text); max-width: 435px}
+.store-grid {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 26px}
+.store-card {background: white; padding: 10px 10px 20px; border-radius: 26px; box-shadow: 0 4px 18px #34258309}
+.store-demo {width: 100%; overflow: hidden; border-radius: 18px; background: radial-gradient(ellipse at 50% 90%,#211a40,#0c0e17 78%)}
+.store-demo .stage {width: min(85%,242px)}
+.store-demo[data-state="active"] canvas {opacity: 1}
+.store-demo[data-state="active"] img {opacity: 0}
+.store-demo .status {position: absolute; bottom: 12px; right: 14px; color: #ded7ff; font-size: 13px; font-variant-numeric: tabular-nums}
+.store-title, .store-actions, .store-note {display: flex; align-items: center; justify-content: space-between; gap: 10px}
+.store-title, .store-actions {margin: 17px 10px 0}
+.store-title h3 {margin: 0; font-size: 20px; letter-spacing: -.04em}
+.store-title > * {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.store-title span {font-size: 14px; color: var(--text)}
+.store-actions a, .store-note a {color: var(--purple); font-size: 14px; font-weight: 600}
+.store-actions a:hover, .store-note a:hover {text-decoration: underline}
+.store-actions .open-app {background: #f0edff; padding: 10px 14px; border-radius: 25px}
+.store-note {margin-top: 26px}
+.store-note a {font-size: 16px}
+@media (max-width: 1020px) {
+  .store-grid {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px}
+  .store {padding-block: 64px}
+  nav {padding: 0; gap: 14px}
+}
+@media (max-width: 640px) {
+  .store-grid {grid-template-columns: 1fr}
+  .store-demo .stage {width: 205px}
+  .store-title, .store-actions {margin: 14px 8px 0}
+  .store-note a {font-size: 14px}
+  .store-actions .open-app {padding: 10px 12px}
 }

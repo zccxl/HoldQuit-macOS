@@ -4,7 +4,7 @@
 
 **按住 ⌘Q 才退出，提前松手就能撤回。** HoldQuit 是一款防止误触退出的免费 macOS 菜单栏应用。按下快捷键时，屏幕中央会出现当前应用的图标，动画跟随按住进度播放。按满后，应用收到正常的退出请求，仍可弹出保存对话框。
 
-**[下载 HoldQuit 2.5.0 · 通用 DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.5.0/HoldQuit-2.5.0.dmg)** · [在线体验 16 种动画](https://zccxl.github.io/HoldQuit-macOS/zh/#effects) · [观看 22 秒演示](https://zccxl.github.io/HoldQuit-macOS/media/holdquit-zh.mp4) · [所有版本](https://github.com/zccxl/HoldQuit-macOS/releases)
+**[下载 HoldQuit 2.6.0 · 通用 DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.6.0/HoldQuit-2.6.0.dmg)** · [社区动画商店](https://zccxl.github.io/HoldQuit-macOS/zh/#store) · [体验 16 种内置动画](https://zccxl.github.io/HoldQuit-macOS/zh/#effects) · [观看 22 秒演示](https://zccxl.github.io/HoldQuit-macOS/media/holdquit-zh.mp4) · [所有版本](https://github.com/zccxl/HoldQuit-macOS/releases)
 
 ![星轨、熔金、锁定和像素四种动画随按住进度播放，再分别收尾](docs/images/effects.gif)
 
@@ -12,15 +12,27 @@
 
 ## 下载与首次使用
 
-需要 macOS 14 或更新版本，支持 Apple 芯片和 Intel。界面语言为简体中文。
+需要 macOS 14 或更新版本，支持 Apple 芯片和 Intel。应用默认跟随系统语言，可在「通用 → 界面语言」手动切换简体中文和英文。
 
-1. 打开下载的 `HoldQuit-2.5.0.dmg`，把 HoldQuit 拖到「应用程序」，再从「应用程序」打开它。
+1. 打开下载的 `HoldQuit-2.6.0.dmg`，把 HoldQuit 拖到「应用程序」，再从「应用程序」打开它。
 2. 当前版本使用自签名证书，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者或无法检查软件，先关闭提示。确认安装包来自本项目后，在「系统设置 → 隐私与安全性」里向下滚动，找到 HoldQuit，点「仍要打开」并确认。此操作只为 HoldQuit 添加例外。[Apple 操作说明](https://support.apple.com/zh-cn/102445)
 3. 在「系统设置 → 隐私与安全性 → 辅助功能」里打开 HoldQuit，允许它拦截 ⌘Q。
 4. 在菜单栏打开 HoldQuit 设置。在「通用」里试按 ⌘Q，这里会显示按住时间和判断结果。默认时长为 0.3 秒，可调到 0.2–1 秒。
 5. 在「动画库」点一张卡片即可预览并设为默认。只想看效果，可以在卡片的「…」菜单里选「预览」。
 
 按住期间切换应用、按下其他键或改变 Q 的键位都会取消这次退出。系统开启「减弱动态效果」时，HoldQuit 改用静态图标、进度条和淡出。
+
+## 社区动画商店
+
+打开「设置 → 动画商店」，点预览图试看，再点「添加到动画库」。可选「设为默认」，或者在「应用规则」里单独分配。首批有极光、类星体、日耀、冰暴、蔷薇石英和余晖。
+
+也可以在[网页商店](https://zccxl.github.io/HoldQuit-macOS/zh/#store)长按预览图，点击「在 HoldQuit 中打开」定位到对应动画。浏览器也可直接下载 JSON，再从动画库导入。[提交你自己的作品](docs/community/README.md)
+
+打开或刷新商店时，应用从 GitHub Pages 请求公开的 JSON 目录。请求只获取目录，按键、规则和本地动画都保留在 Mac 上。离线时可使用随应用附带的目录。已安装的本地版本会保留。
+
+<p align="center">
+  <img src="docs/images/store-zh.png" width="485" alt="在动画商店里预览和添加六个社区动画">
+</p>
 
 ## 让不同的应用有不同的退出动画
 

@@ -4,7 +4,7 @@
 
 **Hold ⌘Q to quit. Release early to cancel.** HoldQuit is a free macOS menu bar app that prevents accidental Command+Q quits. While you hold the shortcut, the frontmost app’s icon animates at the center of its display. Once the timer fills, HoldQuit requests a normal quit so the app can still ask you to save your work.
 
-**[Download HoldQuit 2.5.0 · Universal DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.5.0/HoldQuit-2.5.0.dmg)** · [Try all 16 effects](https://zccxl.github.io/HoldQuit-macOS/#effects) · [Watch the 22-second demo](https://zccxl.github.io/HoldQuit-macOS/media/holdquit.mp4) · [All releases](https://github.com/zccxl/HoldQuit-macOS/releases)
+**[Download HoldQuit 2.6.0 · Universal DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.6.0/HoldQuit-2.6.0.dmg)** · [Community Store](https://zccxl.github.io/HoldQuit-macOS/#store) · [Try 16 built-in effects](https://zccxl.github.io/HoldQuit-macOS/#effects) · [Watch the 22-second demo](https://zccxl.github.io/HoldQuit-macOS/media/holdquit.mp4) · [All releases](https://github.com/zccxl/HoldQuit-macOS/releases)
 
 ![Orbit, Ember, Lock-on and Pixel playing through the hold and finish phases](docs/images/effects.gif)
 
@@ -12,33 +12,45 @@
 
 ## Download and first run
 
-Requires macOS 14 or later on Apple silicon or Intel. The app interface is in Simplified Chinese.
+Requires macOS 14 or later on Apple silicon or Intel. The interface follows your system language. Choose System, English or Simplified Chinese under **General → Language**.
 
-1. Open `HoldQuit-2.5.0.dmg`, drag HoldQuit to Applications, and launch it from there.
+1. Open `HoldQuit-2.6.0.dmg`, drag HoldQuit to Applications, and launch it from there.
 2. This build is self-signed and has not been notarized by Apple. If macOS cannot verify the developer or check the app, dismiss the alert. Once you have confirmed the download came from this project, scroll down in **System Settings → Privacy & Security**, find HoldQuit, choose **Open Anyway**, and confirm. The exception applies only to HoldQuit. [Apple’s instructions](https://support.apple.com/en-us/102445)
 3. Open **System Settings → Privacy & Security → Accessibility** and enable HoldQuit so it can intercept ⌘Q.
-4. Open settings from the menu bar. Try ⌘Q in **通用** (General) to see the elapsed time and whether the hold would have triggered a quit. The default is 0.3 seconds, adjustable from 0.2 to 1 second.
-5. Open **动画库** (Effect Library). Click a card to preview it and set it as your default, or choose **预览** (Preview) from its “…” menu to try it first.
+4. Open settings from the menu bar. Try ⌘Q in **General** to see the elapsed time and whether the hold would have triggered a quit. The default is 0.3 seconds, adjustable from 0.2 to 1 second.
+5. Open **Library**. Click a card to preview it and set it as your default, or choose **Preview** from its “…” menu to try it first.
 
 Switching apps, pressing another key, or changing the keyboard mapping for Q cancels a hold. With Reduce Motion enabled, HoldQuit uses a static icon, a progress bar, and a fade.
 
-## Choose an effect for each app
+## Community Store
 
-In **应用规则** (App Rules), add an app, select an effect, and press play to preview it with that app’s icon. Try Black Hole for Safari, Ember for Terminal, and Orbit as the default.
+Open **Settings → Store**, click a thumbnail to preview it, then choose **Add to Library**. Set it as your default or assign it under **App Rules**. The first collection includes Aurora, Quasar, Solar Flare, Ice Storm, Rose Quartz and Afterglow.
 
-Apps in **不拦截的应用** handle ⌘Q themselves. Finder starts on this list. Removing an exception restores the app’s previous effect rule. Removing the rule makes the app follow the default.
+You can also hold a preview on the [web store](https://zccxl.github.io/HoldQuit-macOS/#store) and choose **Open in HoldQuit** to find it in the app. Use **JSON** to download a file for manual import. [Contribute an effect](docs/community/README.md)
+
+Opening or refreshing the Store fetches a public JSON catalog from GitHub Pages. Your keystrokes, app rules and local effects stay on your Mac. A bundled catalog is available offline. Installed copies keep your edits.
 
 <p align="center">
-  <img src="docs/images/library.png" width="48%" alt="All 16 built-in effects in the library">
-  <img src="docs/images/rules.png" width="48%" alt="Safari and Terminal rules with an exception for Finder">
+  <img src="docs/images/store-en.png" width="485" alt="Preview six community effects and add them to your library">
+</p>
+
+## Choose an effect for each app
+
+In **App Rules**, add an app, select an effect, and press play to preview it with that app’s icon. Try Black Hole for Safari, Ember for Terminal, and Orbit as the default.
+
+Apps in **Excluded apps** handle ⌘Q themselves. Finder starts on this list. Removing an exception restores the app’s previous effect rule. Removing the rule makes the app follow the default.
+
+<p align="center">
+  <img src="docs/images/library-en.png" width="48%" alt="All 16 built-in effects in the library">
+  <img src="docs/images/rules-en.png" width="48%" alt="Safari and Terminal rules with an exception for Finder">
 </p>
 
 ## Design your own
 
-Select **新建动画** (New Effect) or **复制并编辑** (Duplicate and Edit). Start with Orbit, change three trails to five, then add sparks to **按满后** (Finish). Adjust the color, glow, speed, radius, line width, and count. Play the whole animation before saving.
+Select **New Effect** or **Duplicate and Edit**. Start with Orbit, change three trails to five, then add sparks to **Finish**. Adjust the color, glow, speed, radius, line width, and count. Play the whole animation before saving.
 
 <p align="center">
-  <img src="docs/images/editor.png" width="570" alt="Customizing a progress ring and five orbiting trails in the editor">
+  <img src="docs/images/editor-en.png" width="570" alt="Customizing a progress ring and five orbiting trails in the editor">
 </p>
 
 Each effect is a folder containing one `effect.json` file. Export a JSON file from the card menu and share it. The recipient can import the file or drop the whole folder into the library. HoldQuit reloads changes automatically for the next hold.

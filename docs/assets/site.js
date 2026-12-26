@@ -90,15 +90,16 @@ function animate(run, now) {
 async function start(button, input) {
   reset();
   const status = button.querySelector('.status');
+  const sample = button.classList.contains('store-demo') ? button : selected;
   const run = {
     button, input, status, hint: status.textContent,
     context: button.querySelector('canvas').getContext('2d'),
-    duration: Number(selected.dataset.ms),
+    duration: Number(sample.dataset.ms),
     start: performance.now()
   };
   current = run;
   status.textContent = label('Loading…', '加载中…');
-  const src = still.src.replace('-still.webp', '.webp');
+  const src = sample.querySelector('img').src.replace('-still.webp', '.webp');
   if (!atlas || atlas.src !== src) {
     atlas = new Image();
     atlas.src = src;
@@ -113,7 +114,8 @@ async function start(button, input) {
     return;
   }
   if (current !== run) return;
-  if (input === 'preview') run.start = performance.now();
+  // A slow first download should still show the full hold and finish.
+  run.start = performance.now();
   button.dataset.state = 'active';
   animate(run, performance.now());
 }
@@ -122,7 +124,7 @@ function release(input) {
   const run = current;
   if (!run || run.input !== input || run.completed || run.cancelledAt !== undefined) return;
   const now = performance.now();
-  if (now - run.start >= holdTime) return;
+  if (run.lastFrame !== undefined && now - run.start >= holdTime) return;
   if (run.lastFrame === undefined) {
     reset();
     return;
@@ -132,7 +134,7 @@ function release(input) {
   run.status.textContent = label('Cancelled', '已取消');
 }
 
-for (const button of document.querySelectorAll('.demo')) {
+function bindDemo(button) {
   button.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
     button.setPointerCapture(event.pointerId);
@@ -152,6 +154,7 @@ for (const button of document.querySelectorAll('.demo')) {
   });
   button.addEventListener('contextmenu', event => event.preventDefault());
 }
+document.querySelectorAll('.demo').forEach(bindDemo);
 window.addEventListener('blur', reset);
 document.addEventListener('visibilitychange', reset);
 
@@ -170,3 +173,54 @@ for (const sample of document.querySelectorAll('.sample')) {
     else start(preview, 'preview');
   });
 }
+
+const grid = document.querySelector('.store-grid');
+const catalogURL = new URL(grid.dataset.catalog, location.href);
+
+function storeCard({effect, author}) {
+  if (!/^community\.[a-z0-9-]{1,70}$/.test(effect.id) || effect.schemaVersion !== 1) {
+    throw new Error('Unsupported community effect');
+  }
+  const card = document.querySelector('#store-item').content.cloneNode(true);
+  const name = chinese && effect.nameZh ? effect.nameZh : effect.name;
+  card.querySelector('h3').textContent = name;
+  card.querySelector('.store-title span').textContent = '@' + author;
+  const button = card.querySelector('.store-demo');
+  button.setAttribute('aria-label', label('Hold to preview ', '按住预览') + name);
+  button.dataset.ms = Math.round(effect.burstDuration * 1000);
+  button.querySelector('img').src = new URL(effect.id + '-still.webp', catalogURL);
+  bindDemo(button);
+
+  const open = card.querySelector('.open-app');
+  open.href = 'holdquit://store/' + effect.id;
+  open.setAttribute('aria-label', open.textContent + ' ' + name);
+  const download = card.querySelector('.download-json');
+  const file = new Blob([JSON.stringify(effect, null, 2) + '\n'], {type: 'application/json'});
+  download.href = URL.createObjectURL(file);
+  download.download = effect.id + '.json';
+  download.setAttribute('aria-label', label('Download JSON for ', '下载动画 JSON · ') + name);
+  return card;
+}
+
+async function loadStore() {
+  grid.setAttribute('aria-busy', 'true');
+  try {
+    const response = await fetch(catalogURL);
+    if (!response.ok) throw new Error('Catalog unavailable');
+    const catalog = await response.json();
+    if (catalog.version !== 1 || !catalog.items?.length || catalog.items.length > 128) {
+      throw new Error('Unsupported store catalog');
+    }
+    grid.replaceChildren(...catalog.items.map(storeCard));
+  } catch {
+    const retry = document.createElement('button');
+    retry.className = 'action watch';
+    retry.textContent = label('Reload store', '重新加载商店');
+    retry.addEventListener('click', loadStore);
+    grid.replaceChildren(retry);
+  } finally {
+    grid.setAttribute('aria-busy', 'false');
+  }
+}
+
+loadStore();
