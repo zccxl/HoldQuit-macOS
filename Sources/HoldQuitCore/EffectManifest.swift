@@ -111,7 +111,14 @@ package struct EffectManifest: Codable, Hashable, Identifiable, Sendable {
     }
 
     private var base: EffectStyle? { hold.first { $0.type == .preset }?.style }
-    package var highlight: EffectMoment { base?.highlight ?? .hold(0.78) }
+    package var highlight: EffectMoment {
+        switch id {
+        case "eclipse", "iris": .hold(0.65)
+        case "tide": .burst(0.2)
+        case "encore": .burst(0.63)
+        default: base?.highlight ?? .hold(0.78)
+        }
+    }
     package var previewSize: Float {
         let outerRadius = hold.compactMap { layer in
             layer.track(.radius)?.frames.map(\.value).max() ?? layer.radius

@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "iris",
+  "name": "Shutter Cut",
+  "nameZh": "快门斩",
+  "color": "#FF514F",
+  "speed": 1.25,
+  "intensity": 0.95,
+  "hold": [
+    {
+      "type": "preset",
+      "style": "slash",
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 0, "easing": "easeIn" },
+            { "time": 0.4, "value": 0.3, "easing": "easeOut" },
+            { "time": 0.65, "value": 0.87, "easing": "linear" },
+            { "time": 1, "value": 1, "easing": "linear" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "segments",
+      "count": 8,
+      "radius": 0.83,
+      "width": 0.125,
+      "tracks": [
+        {
+          "property": "radius",
+          "frames": [
+            { "time": 0, "value": 1.44, "easing": "step" },
+            { "time": 0.23, "value": 1.25, "easing": "step" },
+            { "time": 0.43, "value": 1.06, "easing": "step" },
+            { "time": 0.65, "value": 0.88, "easing": "step" },
+            { "time": 0.88, "value": 0.72, "easing": "linear" },
+            { "time": 1, "value": 0.69, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "width",
+          "frames": [
+            { "time": 0, "value": 0.06, "easing": "easeIn" },
+            { "time": 0.65, "value": 0.14, "easing": "easeOut" },
+            { "time": 1, "value": 0.2, "easing": "linear" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "segments",
+      "count": 8,
+      "radius": 1.28,
+      "width": 0.025,
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 1, "easing": "linear" },
+            { "time": 1, "value": 0, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "radius",
+          "frames": [
+            { "time": 0, "value": 0.69, "easing": "easeOut" },
+            { "time": 0.65, "value": 1.25, "easing": "linear" },
+            { "time": 1, "value": 1.38, "easing": "linear" }
+          ]
+        }
+      ]
+    }
+  ],
+  "burstDuration": 0.6,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "slash",
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 0, "easing": "linear" },
+            { "time": 0.19, "value": 0.13, "easing": "easeOut" },
+            { "time": 0.45, "value": 0.45, "easing": "easeIn" },
+            { "time": 1, "value": 1, "easing": "linear" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "segments",
+      "count": 8,
+      "radius": 0.69,
+      "width": 0.2,
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 1, "easing": "linear" },
+            { "time": 0.48, "value": 1, "easing": "linear" },
+            { "time": 0.83, "value": 0, "easing": "linear" },
+            { "time": 1, "value": 0, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "radius",
+          "frames": [
+            { "time": 0, "value": 0.69, "easing": "easeIn" },
+            { "time": 0.19, "value": 0.41, "easing": "easeOut" },
+            { "time": 0.58, "value": 1.48, "easing": "linear" },
+            { "time": 1, "value": 1.5, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "width",
+          "frames": [
+            { "time": 0, "value": 0.2, "easing": "easeOut" },
+            { "time": 0.19, "value": 0.09, "easing": "linear" },
+            { "time": 0.58, "value": 0.02, "easing": "linear" },
+            { "time": 1, "value": 0.005, "easing": "linear" }
+          ]
+        }
+      ]
+    }
+  ]
+}

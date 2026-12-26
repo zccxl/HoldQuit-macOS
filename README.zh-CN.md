@@ -4,7 +4,7 @@
 
 **按住 ⌘Q 才退出，提前松手就能撤回。** HoldQuit 是一款防止误触退出的免费 macOS 菜单栏应用。按下快捷键时，屏幕中央会出现当前应用的图标，动画跟随按住进度播放。按满后，应用收到正常的退出请求，仍可弹出保存对话框。
 
-**[下载 HoldQuit 2.7.0 · 通用 DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.0/HoldQuit-2.7.0.dmg)** · [在线动画编辑器](https://zccxl.github.io/HoldQuit-macOS/zh/editor/) · [社区动画商店](https://zccxl.github.io/HoldQuit-macOS/zh/#store) · [体验 16 种内置动画](https://zccxl.github.io/HoldQuit-macOS/zh/#effects) · [观看 22 秒演示](https://zccxl.github.io/HoldQuit-macOS/media/holdquit-zh.mp4) · [所有版本](https://github.com/zccxl/HoldQuit-macOS/releases)
+**[下载 HoldQuit 2.7.1 · 通用 DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.1/HoldQuit-2.7.1.dmg)** · [在线动画编辑器](https://zccxl.github.io/HoldQuit-macOS/zh/editor/) · [社区动画商店](https://zccxl.github.io/HoldQuit-macOS/zh/#store) · [体验 22 种内置动画](https://zccxl.github.io/HoldQuit-macOS/zh/#effects) · [观看 22 秒演示](https://zccxl.github.io/HoldQuit-macOS/media/holdquit-zh.mp4) · [所有版本](https://github.com/zccxl/HoldQuit-macOS/releases)
 
 ![星轨、熔金、锁定和像素四种动画随按住进度播放，再分别收尾](docs/images/effects.gif)
 
@@ -14,7 +14,7 @@
 
 需要 macOS 14 或更新版本，支持 Apple 芯片和 Intel。应用默认跟随系统语言，可在「通用 → 界面语言」手动切换简体中文和英文。
 
-1. 打开下载的 `HoldQuit-2.7.0.dmg`，把 HoldQuit 拖到「应用程序」，再从「应用程序」打开它。
+1. 打开下载的 `HoldQuit-2.7.1.dmg`，把 HoldQuit 拖到「应用程序」，再从「应用程序」打开它。
 2. 当前版本使用自签名证书，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者或无法检查软件，先关闭提示。确认安装包来自本项目后，在「系统设置 → 隐私与安全性」里向下滚动，找到 HoldQuit，点「仍要打开」并确认。此操作只为 HoldQuit 添加例外。[Apple 操作说明](https://support.apple.com/zh-cn/102445)
 3. 在「系统设置 → 隐私与安全性 → 辅助功能」里打开 HoldQuit，允许它拦截 ⌘Q。
 4. 在菜单栏打开 HoldQuit 设置。在「通用」里试按 ⌘Q，这里会显示按住时间和判断结果。默认时长为 0.3 秒，可调到 0.2–1 秒。
@@ -22,7 +22,7 @@
 
 按住期间切换应用、按下其他键或改变 Q 的键位都会取消这次退出。系统开启「减弱动态效果」时，HoldQuit 改用静态图标、进度条和淡出。
 
-从 2.6 或更早的版本升级时，请先用 DMG 安装一次 2.7.0。从 2.7 开始，可在菜单栏或「设置 → 通用」中检查更新，确认后下载并重启安装。自动检查默认关闭，可在通用设置中开启。Sparkle 从 GitHub Pages 获取签名更新目录，从 GitHub Releases 下载安装包，并在解压前验证签名。
+从 2.6 或更早的版本升级时，请先用 DMG 安装一次 2.7.1。从 2.7 开始，可在菜单栏或「设置 → 通用」中检查更新，确认后下载并重启安装。自动检查默认关闭，可在通用设置中开启。Sparkle 从 GitHub Pages 获取签名更新目录，从 GitHub Releases 下载安装包，并在解压前验证签名。
 
 ## 社区动画商店
 
@@ -43,7 +43,7 @@
 「不拦截的应用」优先级最高，默认包含访达。把应用移出例外列表，会恢复之前为它指定的动画。移除动画规则则会跟随默认设置。
 
 <p align="center">
-  <img src="docs/images/library.png" width="48%" alt="动画库中的 16 个内置动画">
+  <img src="docs/images/library.png" width="48%" alt="动画库中的内置动画">
   <img src="docs/images/rules.png" width="48%" alt="Safari 和终端的动画规则以及访达例外">
 </p>
 
@@ -65,7 +65,7 @@
     └── effect.json
 ```
 
-16 个内置包也使用这套格式。可以从[星轨](Resources/Effects/orbit/effect.json)和[熔金](Resources/Effects/ember/effect.json)开始，查看[完整字段、范围和示例](docs/Effects.md)。
+22 个内置包也使用这套格式。2.7.1 新增雷达回波、日全食、磁带倒带、潮汐回涌、快门斩和双响礼花。可以在「动画库 → 内置」中选中它们，点「复制并编辑」调整关键帧。可以从[星轨](Resources/Effects/orbit/effect.json)和[熔金](Resources/Effects/ember/effect.json)开始，查看[完整字段、范围和示例](docs/Effects.md)。
 
 ## 从源码安装
 

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "rewind",
+  "name": "Tape Rewind",
+  "nameZh": "磁带倒带",
+  "color": "#FF63CE",
+  "speed": 1.15,
+  "intensity": 1.05,
+  "hold": [
+    {
+      "type": "preset",
+      "style": "crt",
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 0, "easing": "easeOut" },
+            { "time": 0.34, "value": 0.94, "easing": "easeInOut" },
+            { "time": 0.57, "value": 0.2, "easing": "step" },
+            { "time": 0.65, "value": 0.72, "easing": "step" },
+            { "time": 0.76, "value": 0.53, "easing": "linear" },
+            { "time": 1, "value": 1, "easing": "linear" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "progressBar",
+      "width": 0.105,
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 0.03, "easing": "easeOut" },
+            { "time": 0.34, "value": 0.94, "easing": "easeInOut" },
+            { "time": 0.57, "value": 0.2, "easing": "step" },
+            { "time": 0.65, "value": 0.72, "easing": "step" },
+            { "time": 0.76, "value": 0.53, "easing": "linear" },
+            { "time": 1, "value": 1, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "width",
+          "frames": [
+            { "time": 0, "value": 0.045, "easing": "linear" },
+            { "time": 0.34, "value": 0.08, "easing": "step" },
+            { "time": 0.48, "value": 0.16, "easing": "step" },
+            { "time": 0.65, "value": 0.11, "easing": "linear" },
+            { "time": 1, "value": 0.06, "easing": "linear" }
+          ]
+        }
+      ]
+    }
+  ],
+  "burstDuration": 0.7,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "crt",
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 0, "easing": "easeOut" },
+            { "time": 0.19, "value": 0.36, "easing": "step" },
+            { "time": 0.31, "value": 0.18, "easing": "easeOut" },
+            { "time": 0.56, "value": 0.59, "easing": "linear" },
+            { "time": 1, "value": 1, "easing": "linear" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "progressBar",
+      "width": 0.06,
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 1, "easing": "easeOut" },
+            { "time": 0.19, "value": 0.1, "easing": "step" },
+            { "time": 0.31, "value": 0.53, "easing": "easeOut" },
+            { "time": 0.53, "value": 0, "easing": "linear" },
+            { "time": 1, "value": 0, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "width",
+          "frames": [
+            { "time": 0, "value": 0.06, "easing": "linear" },
+            { "time": 0.31, "value": 0.09, "easing": "linear" },
+            { "time": 0.53, "value": 0.005, "easing": "linear" },
+            { "time": 1, "value": 0.005, "easing": "linear" }
+          ]
+        }
+      ]
+    }
+  ]
+}

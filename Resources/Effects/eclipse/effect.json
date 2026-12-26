@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "eclipse",
+  "name": "Total Eclipse",
+  "nameZh": "日全食",
+  "color": "#FFAA43",
+  "speed": 0.8,
+  "intensity": 1.25,
+  "hold": [
+    {
+      "type": "icon",
+      "scale": [1, 0.12],
+      "opacity": [1, 0],
+      "tracks": [
+        {
+          "property": "opacity",
+          "frames": [
+            { "time": 0, "value": 1, "easing": "linear" },
+            { "time": 0.28, "value": 1, "easing": "easeInOut" },
+            { "time": 0.65, "value": 0.15, "easing": "easeOut" },
+            { "time": 0.88, "value": 0, "easing": "linear" },
+            { "time": 1, "value": 0, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "scale",
+          "frames": [
+            { "time": 0, "value": 1, "easing": "easeIn" },
+            { "time": 0.65, "value": 0.84, "easing": "easeInOut" },
+            { "time": 1, "value": 0.12, "easing": "linear" }
+          ]
+        }
+      ]
+    },
+    { "type": "sparks", "count": 100 },
+    {
+      "type": "progressRing",
+      "radius": 0.86,
+      "width": 0.11,
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 0.04, "easing": "easeOut" },
+            { "time": 0.65, "value": 0.96, "easing": "linear" },
+            { "time": 1, "value": 1, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "width",
+          "frames": [
+            { "time": 0, "value": 0.015, "easing": "easeIn" },
+            { "time": 0.65, "value": 0.17, "easing": "easeOut" },
+            { "time": 0.91, "value": 0.025, "easing": "linear" },
+            { "time": 1, "value": 0.055, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "radius",
+          "frames": [
+            { "time": 0, "value": 1.4, "easing": "easeOut" },
+            { "time": 0.65, "value": 0.87, "easing": "linear" },
+            { "time": 0.9, "value": 0.82, "easing": "easeIn" },
+            { "time": 1, "value": 0.7, "easing": "linear" }
+          ]
+        }
+      ]
+    }
+  ],
+  "burstDuration": 0.75,
+  "burst": [
+    {
+      "type": "progressRing",
+      "radius": 0.7,
+      "width": 0.055,
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 1, "easing": "linear" },
+            { "time": 0.32, "value": 1, "easing": "easeIn" },
+            { "time": 0.63, "value": 0, "easing": "linear" },
+            { "time": 1, "value": 0, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "radius",
+          "frames": [
+            { "time": 0, "value": 0.7, "easing": "easeIn" },
+            { "time": 0.19, "value": 0.18, "easing": "linear" },
+            { "time": 0.28, "value": 0.1, "easing": "linear" },
+            { "time": 1, "value": 0.1, "easing": "linear" }
+          ]
+        },
+        {
+          "property": "width",
+          "frames": [
+            { "time": 0, "value": 0.055, "easing": "linear" },
+            { "time": 0.19, "value": 0.14, "easing": "easeOut" },
+            { "time": 0.45, "value": 0.005, "easing": "linear" },
+            { "time": 1, "value": 0.005, "easing": "linear" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "wave",
+      "count": 1,
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 0, "easing": "linear" },
+            { "time": 0.26, "value": 0, "easing": "easeOut" },
+            { "time": 1, "value": 1, "easing": "linear" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sparks",
+      "count": 105,
+      "tracks": [
+        {
+          "property": "progress",
+          "frames": [
+            { "time": 0, "value": 1, "easing": "step" },
+            { "time": 0.26, "value": 0, "easing": "linear" },
+            { "time": 1, "value": 1, "easing": "linear" }
+          ]
+        }
+      ]
+    }
+  ]
+}

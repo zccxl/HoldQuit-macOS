@@ -156,7 +156,9 @@ h2 {font-size: clamp(39px,4.1vw,60px); line-height: 1.07; font-weight: 650}
 .sample-demo .status {margin-left: 10px; color: #d6ccff; font-weight: 530}
 .sample-demo .command {height: 14px; width: 14px}
 .readout {position: absolute; top: 18px; left: 22px; font-size: 14px; font-weight: 570; color: #c2b2ff; pointer-events: none}
-.gallery {display: grid; grid-template-columns: repeat(4,1fr); gap: 10px}
+.gallery {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px}
+.sample span {text-align: center; overflow-wrap: anywhere}
+.gallery .sample:nth-last-child(2):nth-child(4n+1) {grid-column: 2}
 .sample {display: grid; justify-items: center; align-content: center; gap: 1px; font-size: 14px; letter-spacing: -.02em; padding: 5px 3px 14px; border-radius: 18px; color: #c7c7d7; background: #131521; border: 1px solid #222536; transition: border-color .17s, background .17s}
 .sample img {mix-blend-mode: lighten; width: min(90px,94%); transition: scale .25s}
 .sample[aria-pressed="true"] {border-color: #9f88ff; background: #211e37; color: #e1d9ff; box-shadow: inset 0 0 0 1px #9f88ff}

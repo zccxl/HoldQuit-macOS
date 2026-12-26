@@ -114,7 +114,13 @@ struct EffectPicker: View {
         case .builtin: all = library.catalog.builtins
         case .custom: all = library.catalog.custom
         }
-        return all.filter { search.isEmpty || $0.displayName.localizedCaseInsensitiveContains(search) || $0.name.localizedCaseInsensitiveContains(search) || $0.id.localizedCaseInsensitiveContains(search) }
+        guard !search.isEmpty else { return all }
+        return all.filter { effect in
+            effect.displayName.localizedCaseInsensitiveContains(search) ||
+                effect.name.localizedCaseInsensitiveContains(search) ||
+                effect.nameZh?.localizedCaseInsensitiveContains(search) == true ||
+                effect.id.localizedCaseInsensitiveContains(search)
+        }
     }
 
     private func card(_ effect: EffectManifest) -> some View {
@@ -127,6 +133,14 @@ struct EffectPicker: View {
                     .padding(3)
                     .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
                         .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2))
+                    .overlay(alignment: .topLeading) {
+                        if selected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(.white, Color.accentColor)
+                                .padding(8)
+                        }
+                    }
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -134,8 +148,10 @@ struct EffectPicker: View {
             .accessibilityAddTraits(selected ? .isSelected : [])
             .help(tr("设为默认动画并预览", "Set as default and preview"))
             HStack(spacing: 4) {
-                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor) }
-                Text(effect.displayName).fontWeight(selected ? .semibold : .regular).lineLimit(1)
+                Text(effect.displayName)
+                    .fontWeight(selected ? .semibold : .regular)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .help(effect.displayName)
                 Spacer(minLength: 0)
                 Menu {
                     actions(effect, editable: editable)

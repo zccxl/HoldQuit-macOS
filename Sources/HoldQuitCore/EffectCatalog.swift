@@ -29,10 +29,15 @@ package struct EffectCatalog: Sendable {
     }
 
     package mutating func loadBuiltins(in folder: URL) {
-        // 保留旧版的顺序和偏好键。缺失的预设回退到原生绘图算法，新增包按目录名排列。
+        // 保留原有位置和偏好键，图层组合排在原生预设之后。
         builtins = EffectStyle.allCases.map(EffectManifest.init)
         guard let paths = try? Self.packageFiles(in: folder) else { return }
-        for file in paths.sorted(by: { $0.path < $1.path }) {
+        let order = ["ember", "orbit", "radar", "eclipse", "rewind", "tide", "iris", "encore"]
+        func sortKey(_ file: URL) -> (Int, String) {
+            let id = file.deletingLastPathComponent().lastPathComponent
+            return (order.firstIndex(of: id) ?? order.count, id)
+        }
+        for file in paths.sorted(by: { sortKey($0) < sortKey($1) }) {
             guard let effect = try? Self.read(file), effect.id == file.deletingLastPathComponent().lastPathComponent else { continue }
             if let index = builtins.firstIndex(where: { $0.id == effect.id }) {
                 builtins[index] = effect

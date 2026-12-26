@@ -44,6 +44,25 @@ import Testing
         #expect(catalog.find("ember")?.burst.first?.type == .shatter)
     }
 
+    @Test func 内置关键帧模板可设为默认及按应用使用() throws {
+        var catalog = EffectCatalog()
+        catalog.loadBuiltins(in: resources)
+        let templates = ["radar", "eclipse", "rewind", "tide", "iris", "encore"]
+        let compositions = catalog.builtins.dropFirst(EffectStyle.allCases.count)
+        #expect(compositions.prefix(8).map(\.id) == ["ember", "orbit"] + templates)
+        for id in templates {
+            let effect = try #require(catalog.find(id))
+            #expect(effect.nameZh != nil)
+            #expect(effect.hold.contains { $0.tracks?.isEmpty == false })
+            #expect(effect.burst.contains { $0.tracks?.isEmpty == false })
+            #expect(catalog.source(for: id) == nil)
+            #expect(catalog.resolve(defaultID: id, appID: nil, assignments: [:]) == effect)
+            #expect(catalog.resolve(defaultID: "orbit", appID: "test.app", assignments: ["test.app": id]) == effect)
+            let copy = effect.duplicate()
+            #expect(copy.id != id && copy.hold == effect.hold && copy.burst == effect.burst)
+        }
+    }
+
     @Test func 新的官方目录自动加入且内置ID保留() throws {
         defer { try? files.removeItem(at: directory) }
         let effect = try sample()
