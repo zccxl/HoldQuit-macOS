@@ -63,12 +63,12 @@ final class QuitController {
         case .cancelled(let target, let reason, let held):
             guard let hold = current, hold.target == target else { return }
             current = nil
-            let name = NSRunningApplication(processIdentifier: target.pid)?.localizedName ?? target.bundleID ?? "应用"
+            let name = NSRunningApplication(processIdentifier: target.pid)?.localizedName ?? target.bundleID ?? tr("应用", "App")
             LogFile.shared.write(
                 "#\(hold.token) 取消 \(name)，按了 \(seconds(held))，阈值 \(seconds(hold.duration))，\(describe(reason))")
             if target.isSelf { onPractice(held, false) }
             if reason == .released {
-                hud.bounceBack(target.isSelf ? "再按久一点试试" : "再按久一点退出“\(name)”")
+                hud.bounceBack(target.isSelf ? tr("再按久一点试试", "Try holding a little longer") : tr("再按久一点退出“\(name)”", "Hold longer to quit \(name)"))
             } else {
                 hud.dismiss()
             }
@@ -100,12 +100,12 @@ final class QuitController {
 
     private func quit(_ app: NSRunningApplication, hold: HoldMachine.Hold) {
         let pid = app.processIdentifier
-        let name = app.localizedName ?? "应用"
+        let name = app.localizedName ?? tr("应用", "App")
         let sentAt = CACurrentMediaTime()
         let prefix = "#\(hold.token) \(name)（进程 \(pid)）"
         guard app.terminate() else {
             LogFile.shared.write("\(prefix) 系统没有接受退出请求")
-            hud.show("“\(name)”没能退出", for: app, seconds: 2.5)
+            hud.show(tr("“\(name)”没能退出", "Couldn’t quit \(name)"), for: app, seconds: 2.5)
             return
         }
         LogFile.shared.write(
@@ -121,7 +121,7 @@ final class QuitController {
                 } else if self?.current?.token == hold.token,
                     NSWorkspace.shared.frontmostApplication?.processIdentifier == pid {
                     LogFile.shared.write("\(prefix) 仍在前台")
-                    self?.hud.show("“\(name)”仍在运行", for: app, seconds: 2.5)
+                    self?.hud.show(tr("“\(name)”仍在运行", "\(name) is still running"), for: app, seconds: 2.5)
                 }
                 // 在提示消失前继续接收终止通知，拒绝退出时也会释放跟踪记录。
                 try await Task.sleep(for: .seconds(3))

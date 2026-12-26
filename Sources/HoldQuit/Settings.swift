@@ -8,9 +8,9 @@ enum HUDSize: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .small: "小"
-        case .medium: "中"
-        case .large: "大"
+        case .small: tr("小", "Small")
+        case .medium: tr("中", "Medium")
+        case .large: tr("大", "Large")
         }
     }
     var scale: CGFloat {
@@ -27,6 +27,13 @@ enum HUDSize: String, CaseIterable, Identifiable {
 final class Settings {
     static let durationRange = 0.2...1.0
 
+    var language: InterfaceLanguage {
+        didSet {
+            defaults.set(language.rawValue, forKey: InterfaceLanguage.key)
+            onLanguageChange()
+        }
+    }
+    @ObservationIgnored var onLanguageChange: () -> Void = {}
     var isEnabled: Bool { didSet { save(isEnabled, "enabled") } }
     var holdDuration: Double { didSet { save(holdDuration, "holdDuration") } }
     private(set) var excluded: [String] { didSet { save(excluded, "excludedBundleIDs") } }
@@ -52,6 +59,7 @@ final class Settings {
             defaults.set(2, forKey: Self.key("settingsVersion"))
         }
 
+        language = defaults.string(forKey: InterfaceLanguage.key).flatMap(InterfaceLanguage.init) ?? .system
         isEnabled = defaults.bool(forKey: Self.key("enabled"))
         let duration = defaults.double(forKey: Self.key("holdDuration"))
         holdDuration = duration.isFinite ? min(max(duration, Self.durationRange.lowerBound), Self.durationRange.upperBound) : 0.3

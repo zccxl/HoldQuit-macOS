@@ -12,6 +12,7 @@
 | `scripts/install.sh` | 构建并替换 `/Applications/HoldQuit.app`，启动失败时尝试恢复原版 |
 | `scripts/package.sh` | 构建 Apple 芯片和 Intel 通用版，生成并校验 `dist/HoldQuit-版本号.dmg` |
 | `swift test`、`swift test -c release` | 检查按键判断、日志清理和动画包读写 |
+| `scripts/community-previews.sh` | 从[社区目录](community/README.md)生成网页预览图，需 Metal 和 cwebp |
 | `scripts/e2e.sh` | 测试真实窗口和快捷键，输出截图与日志到 `dist/e2e/` |
 
 端到端测试会等待键鼠空闲，再短暂使用前台。终端和 HoldQuit Dev 需要辅助功能权限。脚本采用 ⌘F20，只向专用测试应用和设置窗口发出测试按键。它还会验证应用专属动画、例外列表、试按和暂停拦截。

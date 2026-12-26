@@ -1,6 +1,6 @@
 # 创作 HoldQuit 动画包
 
-[返回首页](../README.zh-CN.md) · [English](Effects.en.md)
+[返回首页](../README.zh-CN.md) · [English](Effects.en.md) · [提交社区动画](community/README.md)
 
 ## 用编辑器制作
 
@@ -46,6 +46,7 @@
 | `schemaVersion` | 必填，整数 `1` |
 | `id` | 必填，区分大小写。首位英文字母，其余可用英文、数字、点、下划线和短横线，最多 80 个字符。改名时保留 ID，应用规则靠它关联 |
 | `name` | 必填，1–40 个字符，单行，最多 200 个 UTF-8 字节 |
+| `nameZh` | 可选简体中文显示名，长度限制同 `name`。为空缺时使用 `name` |
 | `hold` | 必填，按住阶段的 1–8 个图层，必须有一个 `icon` 或 `preset`。提前松手会沿这组图层弹回 |
 | `burst` | 必填，按满阶段的 1–8 个图层，可包含一个主体。`icon`、`preset`、`shatter` 都是主体 |
 | `burstDuration` | 必填，收尾时长，0.1–1.5 秒。达到按住时长就会请求退出，收尾动画可同时播放 |

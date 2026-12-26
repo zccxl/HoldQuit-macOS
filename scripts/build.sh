@@ -22,6 +22,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$(swift build "${ARGS[@]}" --show-bin-path)/HoldQuit" "$APP/Contents/MacOS/HoldQuit"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cp docs/community/catalog.json "$APP/Contents/Resources/community.json"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 for effect in Resources/Effects/*/effect.json; do
   folder=$(basename "$(dirname "$effect")")
@@ -30,6 +31,7 @@ for effect in Resources/Effects/*/effect.json; do
 done
 
 if [[ "$CONFIG" == debug ]]; then
+  plutil -replace CFBundleURLTypes.0.CFBundleURLSchemes.0 -string holdquit-dev "$APP/Contents/Info.plist"
   plutil -replace CFBundleIdentifier -string com.holdquit.app.dev "$APP/Contents/Info.plist"
   plutil -replace CFBundleName -string "$NAME" "$APP/Contents/Info.plist"
   plutil -replace CFBundleDisplayName -string "$NAME" "$APP/Contents/Info.plist"

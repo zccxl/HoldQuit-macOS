@@ -155,12 +155,12 @@ case "--practice":
     while !isFront(me), Date() < limit { pause(0.05) }
     guard isFront(me) else { check("设置窗口到前台", false); exit(1) }
     pause(0.4); shoot("settings"); expectFront(me); hold(0.4); pause(0.3)
-    let long = settingsTexts().first { $0.hasPrefix("上次按了") } ?? "没有结果"
-    check("试按 0.4 秒：显示会退出，HoldQuit 自己不退出", long.hasSuffix("，会退出") && !me.isTerminated, long)
+    let long = settingsTexts().first { $0.hasPrefix("上次按了") || $0.hasPrefix("Held for ") } ?? "没有结果"
+    check("试按 0.4 秒：显示会退出，HoldQuit 自己不退出", (long.hasSuffix("，会退出") || long.hasSuffix("Would quit")) && !me.isTerminated, long)
     expectFront(me)
     hold(0.15); pause(0.3)
-    let short = settingsTexts().first { $0.hasPrefix("上次按了") } ?? "没有结果"
-    check("试按 0.15 秒：显示不会退出", short.hasSuffix("不会退出") && short != long, short)
+    let short = settingsTexts().first { $0.hasPrefix("上次按了") || $0.hasPrefix("Held for ") } ?? "没有结果"
+    check("试按 0.15 秒：显示不会退出", (short.hasSuffix("不会退出") || short.hasSuffix("Would stay open")) && short != long, short)
     exit(failures == 0 ? 0 : 1)
 default: break
 }

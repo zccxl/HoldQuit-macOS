@@ -22,9 +22,12 @@ struct EffectEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(original == nil ? "创建动画" : "编辑动画").font(.title3.bold())
+                Text(original == nil ? tr("创建动画", "Create Effect") : tr("编辑动画", "Edit Effect")).font(.title3.bold())
                 Spacer()
-                TextField("动画名称", text: $draft.name).frame(width: 230)
+                TextField(tr("动画名称", "Effect name"), text: Binding(
+                    get: { draft.displayName },
+                    set: { draft.name = $0; draft.nameZh = nil }
+                )).frame(width: 230)
             }
             .padding(18)
             Divider()
@@ -33,25 +36,25 @@ struct EffectEditor: View {
                     VStack(spacing: 10) {
                         EffectThumbnail(effect: draft, phase: holding ? .hold : .burst)
                             .frame(height: 162)
-                        Button("播放完整动画", systemImage: "play.fill") { state.previewEffect(draft) }
+                        Button(tr("播放完整动画", "Play Full Effect"), systemImage: "play.fill") { state.previewEffect(draft) }
                         HStack {
-                            ColorPicker("主题色", selection: color, supportsOpacity: false)
+                            ColorPicker(tr("主题色", "Color"), selection: color, supportsOpacity: false)
                             Spacer()
-                            Button("自动取色") { draft.color = nil }.disabled(draft.color == nil)
+                            Button(tr("自动取色", "Auto")) { draft.color = nil }.disabled(draft.color == nil)
                         }
-                        adjustment("光效强度", value: intensity, range: 0...2, step: 0.05, unit: "×")
-                        adjustment("动效速度", value: speed, range: 0.25...3, step: 0.05, unit: "×")
-                            .help("调节光轨、粒子等的运动速度。退出所需时间由通用设置控制。")
-                        adjustment("收尾时长", value: $draft.burstDuration, range: 0.1...1.5, step: 0.05, unit: " 秒")
+                        adjustment(tr("光效强度", "Glow"), value: intensity, range: 0...2, step: 0.05, unit: "×")
+                        adjustment(tr("动效速度", "Speed"), value: speed, range: 0.25...3, step: 0.05, unit: "×")
+                            .help(tr("调节光轨、粒子等的运动速度。退出所需时间由通用设置控制。", "Adjust animation speed. Change the hold duration in General."))
+                        adjustment(tr("收尾时长", "Finish duration"), value: $draft.burstDuration, range: 0.1...1.5, step: 0.05, unit: tr(" 秒", " s"))
                     }
                     .padding(.horizontal, 3)
                 }
                 .frame(width: 216)
                 Divider()
                 VStack(spacing: 12) {
-                    Picker("动画阶段", selection: $holding) {
-                        Text("按住时").tag(true)
-                        Text("按满后").tag(false)
+                    Picker(tr("动画阶段", "Phase"), selection: $holding) {
+                        Text(tr("按住时", "Hold")).tag(true)
+                        Text(tr("按满后", "Finish")).tag(false)
                     }
                     .labelsHidden().pickerStyle(.segmented)
                     ScrollView {
@@ -73,8 +76,8 @@ struct EffectEditor: View {
                     Text(problem).foregroundStyle(.red).lineLimit(2).font(.callout)
                 }
                 Spacer()
-                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("保存并使用") { save() }
+                Button(tr("取消", "Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(tr("保存并使用", "Save and Use")) { save() }
                     .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
             }
             .padding(16)
@@ -137,16 +140,16 @@ struct EffectEditor: View {
 private extension EffectManifest.Kind {
     var title: String {
         switch self {
-        case .preset: "内置预设"
-        case .icon: "应用图标"
-        case .progressRing: "环形进度"
-        case .segments: "分段刻度"
-        case .progressBar: "横向进度条"
-        case .orbits: "旋转光轨"
-        case .wave: "冲击波"
-        case .sparks: "火花粒子"
-        case .shatter: "图标碎裂"
-        case .glow: "光晕"
+        case .preset: tr("内置预设", "Preset")
+        case .icon: tr("应用图标", "App icon")
+        case .progressRing: tr("环形进度", "Progress ring")
+        case .segments: tr("分段刻度", "Segments")
+        case .progressBar: tr("横向进度条", "Progress bar")
+        case .orbits: tr("旋转光轨", "Orbits")
+        case .wave: tr("冲击波", "Waves")
+        case .sparks: tr("火花粒子", "Sparks")
+        case .shatter: tr("图标碎裂", "Shatter")
+        case .glow: tr("光晕", "Glow")
         }
     }
 
@@ -171,31 +174,31 @@ private struct LayerList: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 8) {
                         Button { layers.swapAt(index, index - 1) } label: { Image(systemName: "chevron.up") }
-                            .disabled(index == 0).help("上移")
+                            .disabled(index == 0).help(tr("上移", "Move up"))
                         Button { layers.swapAt(index, index + 1) } label: { Image(systemName: "chevron.down") }
-                            .disabled(index + 1 == layers.count).help("下移")
+                            .disabled(index + 1 == layers.count).help(tr("下移", "Move down"))
                         Button { layers.remove(at: index) } label: { Image(systemName: "minus.circle") }
-                            .disabled(layers.count == 1 || (holding && layer.type.isBody)).help("移除图层")
+                            .disabled(layers.count == 1 || (holding && layer.type.isBody)).help(tr("移除图层", "Remove layer"))
                     }
                     .buttonStyle(.borderless)
                 }
                 if layer.type == .preset {
-                    Picker("样式", selection: Binding(
+                    Picker(tr("样式", "Style"), selection: Binding(
                         get: { layer.style ?? .charge },
                         set: { layers[index].style = $0 }
                     )) {
-                        ForEach(EffectStyle.allCases) { Text($0.title).tag($0) }
+                        ForEach(EffectStyle.allCases) { Text($0.displayName).tag($0) }
                     }
                 }
                 if let radius = layer.type.defaultRadius {
-                    parameter("半径", at: index, key: \.radius, initial: radius, range: 0.1...1.5, step: 0.01)
+                    parameter(tr("半径", "Radius"), at: index, key: \.radius, initial: radius, range: 0.1...1.5, step: 0.01)
                 }
                 if let width = layer.type.defaultWidth {
-                    parameter("线宽", at: index, key: \.width, initial: width, range: 0.005...0.25, step: 0.005)
+                    parameter(tr("线宽", "Width"), at: index, key: \.width, initial: width, range: 0.005...0.25, step: 0.005)
                 }
                 if let range = layer.type.countRange {
                     HStack {
-                        Text("数量").foregroundStyle(.secondary)
+                        Text(tr("数量", "Count")).foregroundStyle(.secondary)
                         Slider(value: Binding(
                             get: { Double(layer.amount) },
                             set: { layers[index].count = Int($0.rounded()) }
@@ -207,7 +210,7 @@ private struct LayerList: View {
             .padding(11)
             .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
         }
-        Menu("添加图层…") { choices(replacing: nil) }
+        Menu(tr("添加图层…", "Add Layer…")) { choices(replacing: nil) }
             .disabled(layers.count >= 8)
     }
 

@@ -85,7 +85,7 @@ final class HUD {
         let icon = cached(app.processIdentifier)
         if icon == nil { prepare(for: app) }
         present(for: app)
-        let message = app.processIdentifier == getpid() ? "试按 ⌘Q" : "按住 ⌘Q 退出“\(app.localizedName ?? "应用")”"
+        let message = app.processIdentifier == getpid() ? tr("试按 ⌘Q", "Testing ⌘Q") : tr("按住 ⌘Q 退出“\(app.localizedName ?? "应用")”", "Hold ⌘Q to quit \(app.localizedName ?? "App")")
         view.hold(icon, message: message, duration: duration, startedAt: startedAt)
     }
 
@@ -133,7 +133,7 @@ final class HUD {
             }
             guard !Task.isCancelled else { return }
             present(for: .current)
-            view.hold(icon, message: "动画预览", duration: duration, startedAt: CACurrentMediaTime())
+            view.hold(icon, message: tr("动画预览", "Effect preview"), duration: duration, startedAt: CACurrentMediaTime())
             try? await Task.sleep(for: .seconds(duration))
             if !Task.isCancelled { finish() }
         }

@@ -51,7 +51,7 @@ package struct EffectCatalog: Sendable {
         directory.removeAllCachedResourceValues()
         let info = try directory.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
         guard info.isDirectory == true, info.isSymbolicLink != true else {
-            throw EffectError("请选择普通文件夹")
+            throw EffectError(tr("请选择普通文件夹", "Choose a regular folder."))
         }
     }
 
@@ -69,15 +69,15 @@ package struct EffectCatalog: Sendable {
     }
 
     private static func contents(of url: URL) throws -> Data {
-        guard url.isFileURL else { throw EffectError("请选择本地 JSON 文件") }
+        guard url.isFileURL else { throw EffectError(tr("请选择本地 JSON 文件", "Choose a local JSON file.")) }
         try checkDirectory(url.deletingLastPathComponent())
         var file = url
         file.removeAllCachedResourceValues()
         let info = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
         guard info.isRegularFile == true, info.isSymbolicLink != true else {
-            throw EffectError("请选择普通的 JSON 文件")
+            throw EffectError(tr("请选择普通的 JSON 文件", "Choose a regular JSON file."))
         }
-        guard (info.fileSize ?? 0) <= EffectManifest.byteLimit else { throw EffectError("动画文件超过 64 KB") }
+        guard (info.fileSize ?? 0) <= EffectManifest.byteLimit else { throw EffectError(tr("动画文件超过 64 KB", "The effect exceeds 64 KB.")) }
         let handle = try FileHandle(forReadingFrom: file)
         defer { try? handle.close() }
         return try handle.read(upToCount: EffectManifest.byteLimit + 1) ?? Data()
@@ -106,7 +106,7 @@ package struct EffectCatalog: Sendable {
                         effect = try EffectManifest.decode(data)
                     }
                     guard !reserved.contains(effect.id), next[effect.id] == nil else {
-                        throw EffectError("动画 ID \(effect.id) 已存在")
+                        throw EffectError(tr("动画 ID \(effect.id) 已存在", "Effect ID \(effect.id) already exists."))
                     }
                     next[effect.id] = Source(file: url, data: data, effect: effect)
                 } catch {
@@ -116,7 +116,7 @@ package struct EffectCatalog: Sendable {
                     }
                 }
             }
-            if paths.count > Self.limit { errors.append("最多加载 \(Self.limit) 个自定义动画目录") }
+            if paths.count > Self.limit { errors.append(tr("最多加载 \(Self.limit) 个自定义动画目录", "Only \(Self.limit) custom effect folders can be loaded.")) }
             custom = next.values.map(\.effect).sorted {
                 let order = $0.name.localizedStandardCompare($1.name)
                 return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
@@ -134,14 +134,14 @@ package struct EffectCatalog: Sendable {
         let files = FileManager.default
         try files.createDirectory(at: directory, withIntermediateDirectories: true)
         if let original {
-            guard original.effect.id == effect.id else { throw EffectError("编辑时无法更换动画 ID") }
+            guard original.effect.id == effect.id else { throw EffectError(tr("编辑时无法更换动画 ID", "An effect’s ID cannot be changed during editing.")) }
             let file = try checkedSource(original, in: directory)
             try data.write(to: file, options: .atomic)
             return
         }
-        guard find(effect.id) == nil else { throw EffectError("动画 ID 已存在，请先复制为新动画") }
+        guard find(effect.id) == nil else { throw EffectError(tr("动画 ID 已存在，请先复制为新动画", "This ID is taken. Duplicate the effect first.")) }
         guard try Self.packageFiles(in: directory).count < Self.limit else {
-            throw EffectError("自定义动画目录已达上限（\(Self.limit) 个），请清理后重试")
+            throw EffectError(tr("自定义动画目录已达上限（\(Self.limit) 个），请清理后重试", "You have reached the limit of \(Self.limit) folders. Remove an effect and try again."))
         }
         let pending = directory.appending(path: ".new-\(UUID().uuidString)", directoryHint: .isDirectory)
         try files.createDirectory(at: pending, withIntermediateDirectories: false)
@@ -154,7 +154,7 @@ package struct EffectCatalog: Sendable {
         try Self.checkDirectory(directory)
         guard sources[original.effect.id] == original,
             (try? Self.contents(of: original.file)) == original.data else {
-            throw EffectError("动画文件已发生变动，请重新打开编辑器")
+            throw EffectError(tr("动画文件已发生变动，请重新打开编辑器", "The file has changed. Reopen the editor."))
         }
         return original.file
     }

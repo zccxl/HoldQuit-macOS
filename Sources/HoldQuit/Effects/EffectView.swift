@@ -91,7 +91,7 @@ final class EffectView: NSView {
     }
 
     func burst() {
-        if icon == nil { capsule.setText("已按满", scale: iconSize / 150) }
+        if icon == nil { capsule.setText(tr("已按满", "Hold complete"), scale: iconSize / 150) }
         start(.burst, reuseStill: calm && isSettled)
     }
 
@@ -239,7 +239,7 @@ final class EffectView: NSView {
                 self.metal?.removeFromSuperlayer()
                 self.metal = nil
                 if case .hold = phase { capsule.setText(holdMessage, scale: iconSize / 150) }
-                if case .burst = phase { capsule.setText("已按满", scale: iconSize / 150) }
+                if case .burst = phase { capsule.setText(tr("已按满", "Hold complete"), scale: iconSize / 150) }
                 layoutContents()
                 isSettled = false
                 draw(at: now)

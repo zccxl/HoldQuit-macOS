@@ -25,6 +25,16 @@ package enum EffectStyle: String, CaseIterable, Codable, Sendable, Identifiable 
         case .pixel: "像素"
         }
     }
+    package var displayName: String {
+        let english = switch self {
+        case .crt: "CRT"
+        case .lock: "Lock-on"
+        case .hole: "Black Hole"
+        default: rawValue.capitalized
+        }
+        return tr(title, english)
+    }
+
     /// 按满之后那一下的时长。
     package var burstDuration: Double {
         switch self {

@@ -27,7 +27,7 @@ final class EffectLibrary {
             watcher = FolderEvents(directory.deletingLastPathComponent()) { [weak self] in
                 self?.reload(after: .milliseconds(180))
             }
-            if watcher == nil { message = "无法监听文件夹变化，请用动画库下方的刷新按钮重新载入。" }
+            if watcher == nil { message = tr("无法监听文件夹变化，请用动画库下方的刷新按钮重新载入。", "Folder monitoring is unavailable. Click Refresh in the library to reload.") }
         } catch {
             message = error.localizedDescription
         }
@@ -108,7 +108,7 @@ private actor EffectStore {
 
     func install(_ url: URL) throws -> (EffectManifest, Update) {
         let info = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        guard info.isSymbolicLink != true else { throw EffectError("请选择普通的 JSON 文件或文件夹") }
+        guard info.isSymbolicLink != true else { throw EffectError(tr("请选择普通的 JSON 文件或文件夹", "Choose a regular JSON file or folder.")) }
         let file = info.isDirectory == true ? url.appending(path: "effect.json") : url
         var effect = try EffectCatalog.read(file)
         _ = load()
@@ -121,7 +121,7 @@ private actor EffectStore {
 
     func remove(_ effect: EffectManifest) throws -> Update {
         guard let source = catalog.source(for: effect.id), catalog.find(effect.id) == effect else {
-            throw EffectError("动画已更新，请重新选择")
+            throw EffectError(tr("动画已更新，请重新选择", "The effect changed. Select it again."))
         }
         let file = try catalog.checkedSource(source, in: directory)
         try FileManager.default.trashItem(at: file, resultingItemURL: nil)

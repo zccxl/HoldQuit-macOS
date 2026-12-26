@@ -7,10 +7,10 @@ enum Health {
 
     var title: String {
         switch self {
-        case .running: "正在拦截 ⌘Q"
-        case .paused: "已暂停拦截"
-        case .needsPermission: "需要辅助功能权限"
-        case .failed: "拦截没有启动，正在重试"
+        case .running: tr("正在拦截 ⌘Q", "Protecting ⌘Q")
+        case .paused: tr("已暂停拦截", "Protection paused")
+        case .needsPermission: tr("需要辅助功能权限", "Accessibility access required")
+        case .failed: tr("拦截没有启动，正在重试", "Retrying shortcut protection…")
         }
     }
 }
@@ -20,6 +20,7 @@ enum Health {
 final class AppState {
     let settings: Settings
     let library: EffectLibrary
+    let community = CommunityStore()
     private(set) var health: Health = .needsPermission
     private(set) var practice: (held: TimeInterval, quits: Bool)?
 

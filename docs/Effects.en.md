@@ -1,6 +1,6 @@
 # Create a HoldQuit effect
 
-[Back to the project](../README.md) · [简体中文](Effects.md)
+[Back to the project](../README.md) · [简体中文](Effects.md) · [Publish to the Store](community/README.md)
 
 ## Start in the editor
 
@@ -46,6 +46,7 @@ The full path is `~/Library/Application Support/HoldQuit/Effects/my.aurora/effec
 | `schemaVersion` | Required. Integer `1` |
 | `id` | Required, case-sensitive. Start with an ASCII letter, then use ASCII letters, digits, dots, underscores or hyphens. Maximum 80 characters. Keep the ID when renaming an effect to preserve app rules |
 | `name` | Required. One line of 1–40 characters, up to 200 UTF-8 bytes |
+| `nameZh` | Optional Simplified Chinese label with the same limits as `name`. Omit it to use `name` in both languages. |
 | `hold` | Required. 1–8 layers with exactly one `icon` or `preset`. An early release uses these layers to animate back |
 | `burst` | Required. 1–8 layers with at most one subject. Subjects are `icon`, `preset`, and `shatter` |
 | `burstDuration` | Required. 0.1–1.5 seconds. The quit request starts when the hold completes, while the finish plays |

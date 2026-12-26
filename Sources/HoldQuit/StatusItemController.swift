@@ -1,3 +1,4 @@
+import HoldQuitCore
 import AppKit
 
 @MainActor
@@ -19,7 +20,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     func refresh() {
         item.button?.image = Self.image(for: state.health)
-        item.button?.setAccessibilityLabel("HoldQuit，\(state.health.title)")
+        item.button?.setAccessibilityLabel("HoldQuit · \(state.health.title)")
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -28,7 +29,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         status.isEnabled = false
         menu.addItem(status)
         if state.health == .needsPermission {
-            menu.addItem(ClosureItem("打开系统设置…") { AppState.openPermissionSettings() })
+            menu.addItem(ClosureItem(tr("打开系统设置…", "Open System Settings…")) { AppState.openPermissionSettings() })
         }
         menu.addItem(.separator())
 
@@ -39,16 +40,16 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         {
             let name = app.localizedName ?? id
             if settings.excluded.contains(id) {
-                menu.addItem(ClosureItem("恢复拦截“\(name)”") { settings.include(id) })
+                menu.addItem(ClosureItem(tr("恢复拦截“\(name)”", "Protect \(name)")) { settings.include(id) })
             } else {
-                menu.addItem(ClosureItem("不拦截“\(name)”") { settings.exclude(id) })
+                menu.addItem(ClosureItem(tr("不拦截“\(name)”", "Exclude \(name)")) { settings.exclude(id) })
             }
         }
         menu.addItem(
-            ClosureItem(settings.isEnabled ? "暂停拦截" : "继续拦截") { settings.isEnabled.toggle() })
+            ClosureItem(settings.isEnabled ? tr("暂停拦截", "Pause Protection") : tr("继续拦截", "Resume Protection")) { settings.isEnabled.toggle() })
         menu.addItem(.separator())
-        menu.addItem(ClosureItem("设置…", key: ",") { [showSettings] in showSettings() })
-        menu.addItem(ClosureItem("退出 HoldQuit") { NSApp.terminate(nil) })
+        menu.addItem(ClosureItem(tr("设置…", "Settings…"), key: ",") { [showSettings] in showSettings() })
+        menu.addItem(ClosureItem(tr("退出 HoldQuit", "Quit HoldQuit")) { NSApp.terminate(nil) })
     }
 
     /// 实心键帽是正在拦截，空心是暂停，叹号是需要处理。

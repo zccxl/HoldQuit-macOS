@@ -5,6 +5,14 @@ package struct EffectManifest: Codable, Hashable, Identifiable, Sendable {
     package var schemaVersion = 1
     package var id: String
     package var name: String
+    package var nameZh: String?
+
+    package var displayName: String {
+        if let style = EffectStyle(rawValue: id) { return style.displayName }
+        if id == "orbit" { return tr(name, "Orbit") }
+        if id == "ember" { return tr(name, "Ember") }
+        return tr(nameZh ?? name, name)
+    }
     package var color: String?
     package var intensity: Double?
     package var speed: Double?
@@ -87,7 +95,9 @@ package struct EffectManifest: Codable, Hashable, Identifiable, Sendable {
     package func duplicate() -> Self {
         var copy = self
         copy.id = Self.makeID()
-        copy.name = String(name.prefix(37)) + " 副本"
+        copy.nameZh = nil
+        let suffix = tr(" 副本", " Copy")
+        copy.name = String(displayName.prefix(40 - suffix.count)) + suffix
         while copy.name.utf8.count > 200 { copy.name.removeFirst() }
         return copy
     }
@@ -112,12 +122,12 @@ package struct EffectManifest: Codable, Hashable, Identifiable, Sendable {
 
     package static let byteLimit = 64 * 1024
     package static func decode(_ data: Data) throws -> Self {
-        guard data.count <= byteLimit else { throw EffectError("动画文件超过 64 KB") }
+        guard data.count <= byteLimit else { throw EffectError(tr("动画文件超过 64 KB", "The effect exceeds 64 KB.")) }
         let result: Self
         do {
             result = try JSONDecoder().decode(Self.self, from: data)
         } catch {
-            throw EffectError("请检查 JSON 格式、必填字段和图层类型")
+            throw EffectError(tr("请检查 JSON 格式、必填字段和图层类型", "Check the JSON syntax, required fields and layer types."))
         }
         try result.validate()
         return result
@@ -130,53 +140,56 @@ package struct EffectManifest: Codable, Hashable, Identifiable, Sendable {
         return try encoder.encode(self) + Data([10])
     }
 
+    private static func validName(_ name: String) -> Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            name.count <= 40 && name.utf8.count <= 200 &&
+            name.rangeOfCharacter(from: .controlCharacters) == nil
+    }
+
     package func validate() throws {
-        guard schemaVersion == 1 else { throw EffectError("仅支持格式版本 1") }
+        guard schemaVersion == 1 else { throw EffectError(tr("仅支持格式版本 1", "Only schema version 1 is supported.")) }
         let validID = id.utf8.count <= 80 && id.first?.isLetter == true && id.allSatisfy {
             $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0))
         }
-        guard validID else { throw EffectError("ID 请用英文字母开头，可含数字、点、下划线和短横线，最多 80 个字符") }
-        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            name.count <= 40, name.utf8.count <= 200,
-            name.rangeOfCharacter(from: .controlCharacters) == nil
-        else { throw EffectError("请使用 1 到 40 个字符的单行动画名称") }
-        guard color == nil || tint != nil else { throw EffectError("颜色格式应为 #RRGGBB") }
+        guard validID else { throw EffectError(tr("ID 请用英文字母开头，可含数字、点、下划线和短横线，最多 80 个字符", "Use up to 80 ASCII letters, digits, dots, underscores or hyphens for the ID. Start with a letter.")) }
+        guard Self.validName(name), nameZh.map(Self.validName) ?? true else { throw EffectError(tr("请使用 1 到 40 个字符的单行动画名称", "Enter a single-line name of 1–40 characters.")) }
+        guard color == nil || tint != nil else { throw EffectError(tr("颜色格式应为 #RRGGBB", "Use a #RRGGBB color.")) }
         guard (0.1...1.5).contains(burstDuration), (0...2).contains(intensity ?? 1) else {
-            throw EffectError("收尾时长应为 0.1 到 1.5 秒，光效强度应为 0 到 2")
+            throw EffectError(tr("收尾时长应为 0.1 到 1.5 秒，光效强度应为 0 到 2", "Set finish duration to 0.1–1.5 seconds and glow to 0–2."))
         }
-        guard (0.25...3).contains(speed ?? 1) else { throw EffectError("动效速度应为 0.25 到 3") }
+        guard (0.25...3).contains(speed ?? 1) else { throw EffectError(tr("动效速度应为 0.25 到 3", "Set speed to 0.25–3.")) }
         try validate(hold, holding: true)
         try validate(burst, holding: false)
     }
 
     private func validate(_ layers: [Layer], holding: Bool) throws {
-        guard (1...8).contains(layers.count) else { throw EffectError("每个阶段需要 1 到 8 个图层") }
+        guard (1...8).contains(layers.count) else { throw EffectError(tr("每个阶段需要 1 到 8 个图层", "Each phase needs 1–8 layers.")) }
         let bodies = layers.filter { [.icon, .shatter, .preset].contains($0.type) }
         guard bodies.count <= 1, !holding || bodies.count == 1 else {
-            throw EffectError("按住阶段需要一个图标或预设，每个阶段最多一个主体")
+            throw EffectError(tr("按住阶段需要一个图标或预设，每个阶段最多一个主体", "Hold needs an icon or preset. Use only one main subject per phase."))
         }
         for layer in layers {
             guard (layer.type == .preset) == (layer.style != nil) else {
-                throw EffectError("仅预设图层需要指定内置样式")
+                throw EffectError(tr("仅预设图层需要指定内置样式", "Specify a style for presets only."))
             }
             if holding && [.wave, .shatter].contains(layer.type) {
-                throw EffectError("波纹和碎裂仅用于按满阶段")
+                throw EffectError(tr("波纹和碎裂仅用于按满阶段", "Waves and shatter are only available in Finish."))
             }
             if let count = layer.count, layer.type.countRange?.contains(count) != true {
-                throw EffectError("\(layer.type.rawValue) 数量设置无效")
+                throw EffectError(tr("\(layer.type.rawValue) 数量设置无效", "Invalid count for \(layer.type.rawValue)."))
             }
             if let radius = layer.radius {
                 guard layer.type.defaultRadius != nil, (0.1...1.5).contains(radius)
-                else { throw EffectError("半径设置无效") }
+                else { throw EffectError(tr("半径设置无效", "Invalid radius.")) }
             }
             if let width = layer.width {
                 guard layer.type.defaultWidth != nil, (0.005...0.25).contains(width)
-                else { throw EffectError("线宽设置无效") }
+                else { throw EffectError(tr("线宽设置无效", "Invalid line width.")) }
             }
             for (values, upper) in [(layer.scale, Float(1.5)), (layer.opacity, Float(1))] {
                 if let values {
                     guard layer.type == .icon, values.count == 2, values.allSatisfy({ (0...upper).contains($0) })
-                    else { throw EffectError("图标的缩放和透明度需要给出起点与终点") }
+                    else { throw EffectError(tr("图标的缩放和透明度需要给出起点与终点", "Provide valid start and end values for icon scale and opacity.")) }
                 }
             }
         }
