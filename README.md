@@ -4,7 +4,7 @@
 
 **Hold ⌘Q to quit. Release early to cancel.** HoldQuit is a free macOS menu bar app that prevents accidental Command+Q quits. While you hold the shortcut, the frontmost app’s icon animates at the center of its display. Once the timer fills, HoldQuit requests a normal quit so the app can still ask you to save your work.
 
-**[Download HoldQuit 2.6.0 · Universal DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.6.0/HoldQuit-2.6.0.dmg)** · [Community Store](https://zccxl.github.io/HoldQuit-macOS/#store) · [Try 16 built-in effects](https://zccxl.github.io/HoldQuit-macOS/#effects) · [Watch the 22-second demo](https://zccxl.github.io/HoldQuit-macOS/media/holdquit.mp4) · [All releases](https://github.com/zccxl/HoldQuit-macOS/releases)
+**[Download HoldQuit 2.7.0 · Universal DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.0/HoldQuit-2.7.0.dmg)** · [Web editor](https://zccxl.github.io/HoldQuit-macOS/editor/) · [Community Store](https://zccxl.github.io/HoldQuit-macOS/#store) · [Try 16 built-in effects](https://zccxl.github.io/HoldQuit-macOS/#effects) · [Watch the 22-second demo](https://zccxl.github.io/HoldQuit-macOS/media/holdquit.mp4) · [All releases](https://github.com/zccxl/HoldQuit-macOS/releases)
 
 ![Orbit, Ember, Lock-on and Pixel playing through the hold and finish phases](docs/images/effects.gif)
 
@@ -14,13 +14,15 @@
 
 Requires macOS 14 or later on Apple silicon or Intel. The interface follows your system language. Choose System, English or Simplified Chinese under **General → Language**.
 
-1. Open `HoldQuit-2.6.0.dmg`, drag HoldQuit to Applications, and launch it from there.
+1. Open `HoldQuit-2.7.0.dmg`, drag HoldQuit to Applications, and launch it from there.
 2. This build is self-signed and has not been notarized by Apple. If macOS cannot verify the developer or check the app, dismiss the alert. Once you have confirmed the download came from this project, scroll down in **System Settings → Privacy & Security**, find HoldQuit, choose **Open Anyway**, and confirm. The exception applies only to HoldQuit. [Apple’s instructions](https://support.apple.com/en-us/102445)
 3. Open **System Settings → Privacy & Security → Accessibility** and enable HoldQuit so it can intercept ⌘Q.
 4. Open settings from the menu bar. Try ⌘Q in **General** to see the elapsed time and whether the hold would have triggered a quit. The default is 0.3 seconds, adjustable from 0.2 to 1 second.
 5. Open **Library**. Click a card to preview it and set it as your default, or choose **Preview** from its “…” menu to try it first.
 
 Switching apps, pressing another key, or changing the keyboard mapping for Q cancels a hold. With Reduce Motion enabled, HoldQuit uses a static icon, a progress bar, and a fade.
+
+Upgrading from 2.6 or earlier? Install 2.7.0 once from the DMG. From 2.7 onward, use **Check for Updates** in the menu bar or **Settings → General**. Confirm the download and relaunch to install. Automatic checks are opt-in. Sparkle verifies the signed feed on GitHub Pages and checks the download from GitHub Releases before extraction.
 
 ## Community Store
 
@@ -47,10 +49,12 @@ Apps in **Excluded apps** handle ⌘Q themselves. Finder starts on this list. Re
 
 ## Design your own
 
+[Web editor](https://zccxl.github.io/HoldQuit-macOS/editor/) works on phones and desktops. Choose **Edit** on a Store card or import JSON. Select a layer and property, scrub the timeline and add a keyframe. Adjust its value and easing to the next frame. Hold and Finish have separate timelines. Drafts stay in this browser. Download your JSON and open it in **Library → Import** on your Mac.
+
 Select **New Effect** or **Duplicate and Edit**. Start with Orbit, change three trails to five, then add sparks to **Finish**. Adjust the color, glow, speed, radius, line width, and count. Play the whole animation before saving.
 
 <p align="center">
-  <img src="docs/images/editor-en.png" width="570" alt="Customizing a progress ring and five orbiting trails in the editor">
+  <img src="docs/images/editor-en.png" width="570" alt="HoldQuit timeline showing the icon scale curve and orbit layers">
 </p>
 
 Each effect is a folder containing one `effect.json` file. Export a JSON file from the card menu and share it. The recipient can import the file or drop the whole folder into the library. HoldQuit reloads changes automatically for the next hold.

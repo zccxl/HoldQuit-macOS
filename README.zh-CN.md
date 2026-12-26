@@ -4,7 +4,7 @@
 
 **按住 ⌘Q 才退出，提前松手就能撤回。** HoldQuit 是一款防止误触退出的免费 macOS 菜单栏应用。按下快捷键时，屏幕中央会出现当前应用的图标，动画跟随按住进度播放。按满后，应用收到正常的退出请求，仍可弹出保存对话框。
 
-**[下载 HoldQuit 2.6.0 · 通用 DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.6.0/HoldQuit-2.6.0.dmg)** · [社区动画商店](https://zccxl.github.io/HoldQuit-macOS/zh/#store) · [体验 16 种内置动画](https://zccxl.github.io/HoldQuit-macOS/zh/#effects) · [观看 22 秒演示](https://zccxl.github.io/HoldQuit-macOS/media/holdquit-zh.mp4) · [所有版本](https://github.com/zccxl/HoldQuit-macOS/releases)
+**[下载 HoldQuit 2.7.0 · 通用 DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.0/HoldQuit-2.7.0.dmg)** · [在线动画编辑器](https://zccxl.github.io/HoldQuit-macOS/zh/editor/) · [社区动画商店](https://zccxl.github.io/HoldQuit-macOS/zh/#store) · [体验 16 种内置动画](https://zccxl.github.io/HoldQuit-macOS/zh/#effects) · [观看 22 秒演示](https://zccxl.github.io/HoldQuit-macOS/media/holdquit-zh.mp4) · [所有版本](https://github.com/zccxl/HoldQuit-macOS/releases)
 
 ![星轨、熔金、锁定和像素四种动画随按住进度播放，再分别收尾](docs/images/effects.gif)
 
@@ -14,13 +14,15 @@
 
 需要 macOS 14 或更新版本，支持 Apple 芯片和 Intel。应用默认跟随系统语言，可在「通用 → 界面语言」手动切换简体中文和英文。
 
-1. 打开下载的 `HoldQuit-2.6.0.dmg`，把 HoldQuit 拖到「应用程序」，再从「应用程序」打开它。
+1. 打开下载的 `HoldQuit-2.7.0.dmg`，把 HoldQuit 拖到「应用程序」，再从「应用程序」打开它。
 2. 当前版本使用自签名证书，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者或无法检查软件，先关闭提示。确认安装包来自本项目后，在「系统设置 → 隐私与安全性」里向下滚动，找到 HoldQuit，点「仍要打开」并确认。此操作只为 HoldQuit 添加例外。[Apple 操作说明](https://support.apple.com/zh-cn/102445)
 3. 在「系统设置 → 隐私与安全性 → 辅助功能」里打开 HoldQuit，允许它拦截 ⌘Q。
 4. 在菜单栏打开 HoldQuit 设置。在「通用」里试按 ⌘Q，这里会显示按住时间和判断结果。默认时长为 0.3 秒，可调到 0.2–1 秒。
 5. 在「动画库」点一张卡片即可预览并设为默认。只想看效果，可以在卡片的「…」菜单里选「预览」。
 
 按住期间切换应用、按下其他键或改变 Q 的键位都会取消这次退出。系统开启「减弱动态效果」时，HoldQuit 改用静态图标、进度条和淡出。
+
+从 2.6 或更早的版本升级时，请先用 DMG 安装一次 2.7.0。从 2.7 开始，可在菜单栏或「设置 → 通用」中检查更新，确认后下载并重启安装。自动检查默认关闭，可在通用设置中开启。Sparkle 从 GitHub Pages 获取签名更新目录，从 GitHub Releases 下载安装包，并在解压前验证签名。
 
 ## 社区动画商店
 
@@ -47,10 +49,12 @@
 
 ## 做一个自己的动画
 
+[在线动画编辑器](https://zccxl.github.io/HoldQuit-macOS/zh/editor/)支持手机和桌面浏览器。点商店里的「编辑」改编现有效果，也可以导入 JSON。选择图层和属性，拖动时间轴，添加关键帧，再设置数值和到下一帧的缓动曲线。按住和按满后各有一条时间轴。草稿保存在当前浏览器中。下载后，在 Mac 的「动画库 → 导入」中选择文件。
+
 打开「动画库 → 新建动画」，或选中喜欢的效果，点「复制并编辑」。试试把「星轨」的光轨从 3 条改到 5 条，再在「按满后」加一层火花。可以实时调整主题色、光效、速度、半径、线宽和数量，点「播放完整动画」试看，满意后再保存。
 
 <p align="center">
-  <img src="docs/images/editor.png" width="570" alt="编辑极光星轨，调节进度环半径、线宽、光轨数量和运动速度">
+  <img src="docs/images/editor.png" width="570" alt="HoldQuit 关键帧编辑器中的图标缩放曲线和光轨">
 </p>
 
 每个动画包是一个包含 `effect.json` 的文件夹。卡片的「…」菜单可导出 JSON，收到文件的人可以直接导入。也可以点「打开动画文件夹」，把整个包放进去。保存后会自动刷新，下次按键即生效。

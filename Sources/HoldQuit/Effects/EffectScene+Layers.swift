@@ -25,7 +25,7 @@ extension EffectScene {
         let strength = Float(effect.intensity ?? 1)
         let speed = Float(effect.speed ?? 1)
         let clock = time * speed
-        if layers.count == 1, let preset = layers.first?.style, tint == nil, strength == 1 {
+        if layers.count == 1, layers.first?.tracks == nil, let preset = layers.first?.style, tint == nil, strength == 1 {
             return frame(preset, moment, art: art, size: size, time: clock, reach: reach, shadow: shadow)
         }
         var scene = EffectScene(art: art, size: size, time: clock, reach: reach, shown: 1 - ramp(0, 0.12, shadow))
@@ -38,8 +38,9 @@ extension EffectScene {
                 scene.frame.under.append(contentsOf: scene.frame.over)
                 scene.frame.over.removeAll(keepingCapacity: true)
             }
+            let p = layer.track(.progress)?.sample(progress) ?? progress
             if let style = layer.style {
-                var preset = frame(style, moment, art: art, size: size, time: clock, reach: reach, shadow: shadow)
+                var preset = frame(style, holding ? .hold(p) : .burst(p), art: art, size: size, time: clock, reach: reach, shadow: shadow)
                 if let tint {
                     recolor(&preset.under, with: tint)
                     recolor(&preset.over, with: tint)
@@ -52,7 +53,7 @@ extension EffectScene {
             }
 
             let start = scene.frame.over.count
-            scene.draw(layer, progress: progress, color: tint ?? scene.main, holding: holding, speed: speed)
+            scene.draw(layer, progress: p, phaseTime: progress, color: tint ?? scene.main, holding: holding, speed: speed)
             if layer.type != .icon, layer.type != .shatter {
                 let fade = holding ? scene.shown : 1 - ramp(0.68, 1, progress)
                 if fade < 1 {
@@ -82,14 +83,14 @@ extension EffectScene {
         }
     }
 
-    private mutating func draw(_ layer: EffectManifest.Layer, progress p: Float, color: SIMD3<Float>, holding: Bool, speed: Float) {
+    private mutating func draw(_ layer: EffectManifest.Layer, progress p: Float, phaseTime: Float, color: SIMD3<Float>, holding: Bool, speed: Float) {
         let fullTurn = Float.pi * 2
         let start = -Float.pi / 2
         let count = layer.amount
         let white = Self.white
         let light = (white + color) / 2
-        let radius = size * layer.effectiveRadius
-        let width = size * layer.effectiveWidth
+        let radius = size * (layer.track(.radius)?.sample(phaseTime) ?? layer.effectiveRadius)
+        let width = size * (layer.track(.width)?.sample(phaseTime) ?? layer.effectiveWidth)
         func direction(_ angle: Float) -> SIMD2<Float> {
             SIMD2(cos(angle), sin(angle))
         }
@@ -114,8 +115,10 @@ extension EffectScene {
             frame.over.append(glow(size * 0.17, light, 0.8, at: tip))
         case .icon:
             let visibility = holding ? shown : 1
-            let s = 1 + (value(layer.scale) - 1) * visibility
-            let a = 1 + (value(layer.opacity) - 1) * visibility
+            let scale = layer.track(.scale)?.sample(phaseTime) ?? value(layer.scale)
+            let opacity = layer.track(.opacity)?.sample(phaseTime) ?? value(layer.opacity)
+            let s = 1 + (scale - 1) * visibility
+            let a = 1 + (opacity - 1) * visibility
             guard s > 0, a > 0 else { return }
             frame.over.append(glow(size * 1.2, color, (0.1 + 0.3 * p) * a * visibility))
             frame.over.append(icon(scale: s, alpha: a))

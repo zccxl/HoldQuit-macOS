@@ -194,6 +194,9 @@ function storeCard({effect, author}) {
   const open = card.querySelector('.open-app');
   open.href = 'holdquit://store/' + effect.id;
   open.setAttribute('aria-label', open.textContent + ' ' + name);
+  const edit = card.querySelector('.edit-effect');
+  edit.href = './editor/?effect=' + encodeURIComponent(effect.id);
+  edit.setAttribute('aria-label', edit.textContent + ' ' + name);
   const download = card.querySelector('.download-json');
   const file = new Blob([JSON.stringify(effect, null, 2) + '\n'], {type: 'application/json'});
   download.href = URL.createObjectURL(file);

@@ -69,6 +69,7 @@ package struct EffectManifest: Codable, Hashable, Identifiable, Sendable {
         package var width: Float?
         package var scale: [Float]?
         package var opacity: [Float]?
+        package var tracks: [Track]?
 
         package init(_ type: Kind, style: EffectStyle? = nil) {
             self.type = type
@@ -112,7 +113,9 @@ package struct EffectManifest: Codable, Hashable, Identifiable, Sendable {
     private var base: EffectStyle? { hold.first { $0.type == .preset }?.style }
     package var highlight: EffectMoment { base?.highlight ?? .hold(0.78) }
     package var previewSize: Float {
-        let outerRadius = hold.compactMap(\.radius).max() ?? 0
+        let outerRadius = hold.compactMap { layer in
+            layer.track(.radius)?.frames.map(\.value).max() ?? layer.radius
+        }.max() ?? 0
         return min(base?.previewSize ?? 34, 43 / max(1, outerRadius + 0.37))
     }
     package var reach: Double {
@@ -137,7 +140,16 @@ package struct EffectManifest: Codable, Hashable, Identifiable, Sendable {
         try validate()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(self) + Data([10])
+        var data = try encoder.encode(self) + Data([10])
+        // Dense timelines can fit the file limit once indentation is removed.
+        if data.count > Self.byteLimit {
+            encoder.outputFormatting.remove(.prettyPrinted)
+            data = try encoder.encode(self) + Data([10])
+        }
+        guard data.count <= Self.byteLimit else {
+            throw EffectError(tr("动画文件超过 64 KB", "The effect exceeds 64 KB."))
+        }
+        return data
     }
 
     private static func validName(_ name: String) -> Bool {
@@ -169,6 +181,7 @@ package struct EffectManifest: Codable, Hashable, Identifiable, Sendable {
             throw EffectError(tr("按住阶段需要一个图标或预设，每个阶段最多一个主体", "Hold needs an icon or preset. Use only one main subject per phase."))
         }
         for layer in layers {
+            try layer.validateTracks()
             guard (layer.type == .preset) == (layer.style != nil) else {
                 throw EffectError(tr("仅预设图层需要指定内置样式", "Specify a style for presets only."))
             }

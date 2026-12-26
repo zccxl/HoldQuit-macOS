@@ -7,6 +7,7 @@ struct EffectEditor: View {
     @State private var original: EffectCatalog.Source?
     @State private var draft: EffectManifest
     @State private var holding = true
+    @State private var playhead: Float = 0.78
     @State private var problem: String?
     @State private var saving = false
     @Environment(\.dismiss) private var dismiss
@@ -34,7 +35,7 @@ struct EffectEditor: View {
             HStack(alignment: .top, spacing: 18) {
                 ScrollView {
                     VStack(spacing: 10) {
-                        EffectThumbnail(effect: draft, phase: holding ? .hold : .burst)
+                        EffectThumbnail(effect: draft, phase: holding ? .hold(playhead) : .burst(playhead))
                             .frame(height: 162)
                         Button(tr("播放完整动画", "Play Full Effect"), systemImage: "play.fill") { state.previewEffect(draft) }
                         HStack {
@@ -71,6 +72,9 @@ struct EffectEditor: View {
             }
             .padding(18)
             Divider()
+            TimelineEditor(layers: holding ? $draft.hold : $draft.burst, playhead: $playhead)
+                .id(holding)
+            Divider()
             HStack {
                 if let problem {
                     Text(problem).foregroundStyle(.red).lineLimit(2).font(.callout)
@@ -82,7 +86,8 @@ struct EffectEditor: View {
             }
             .padding(16)
         }
-        .frame(width: 586, height: min(542, max(350, (NSScreen.main?.visibleFrame.height ?? 800) - 112)))
+        .frame(width: 684, height: min(712, max(450, (NSScreen.main?.visibleFrame.height ?? 800) - 112)))
+        .onChange(of: holding) { playhead = holding ? 0.78 : 0.19 }
         .disabled(saving)
         .interactiveDismissDisabled(saving)
     }
@@ -137,7 +142,7 @@ struct EffectEditor: View {
     }
 }
 
-private extension EffectManifest.Kind {
+extension EffectManifest.Kind {
     var title: String {
         switch self {
         case .preset: tr("内置预设", "Preset")
@@ -161,8 +166,7 @@ private struct LayerList: View {
     let holding: Bool
 
     var body: some View {
-        ForEach(layers.indices, id: \.self) { index in
-            let layer = layers[index]
+        ForEach(Array(layers.enumerated()), id: \.offset) { index, layer in
             VStack(spacing: 7) {
                 HStack {
                     Menu {
@@ -190,10 +194,10 @@ private struct LayerList: View {
                         ForEach(EffectStyle.allCases) { Text($0.displayName).tag($0) }
                     }
                 }
-                if let radius = layer.type.defaultRadius {
+                if let radius = layer.type.defaultRadius, layer.track(.radius) == nil {
                     parameter(tr("半径", "Radius"), at: index, key: \.radius, initial: radius, range: 0.1...1.5, step: 0.01)
                 }
-                if let width = layer.type.defaultWidth {
+                if let width = layer.type.defaultWidth, layer.track(.width) == nil {
                     parameter(tr("线宽", "Width"), at: index, key: \.width, initial: width, range: 0.005...0.25, step: 0.005)
                 }
                 if let range = layer.type.countRange {
@@ -242,7 +246,12 @@ private struct LayerList: View {
                         layer.scale = [1, 0.02]
                         layer.opacity = [1, 0]
                     }
-                    if let index { layers[index] = layer } else { layers.append(layer) }
+                    if let index {
+                        guard layers.indices.contains(index), layers[index].type != kind else { return }
+                        layers[index] = layer
+                    } else {
+                        layers.append(layer)
+                    }
                 }
             }
         }

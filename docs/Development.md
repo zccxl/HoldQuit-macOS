@@ -17,6 +17,16 @@
 
 端到端测试会等待键鼠空闲，再短暂使用前台。终端和 HoldQuit Dev 需要辅助功能权限。脚本采用 ⌘F20，只向专用测试应用和设置窗口发出测试按键。它还会验证应用专属动画、例外列表、试按和暂停拦截。
 
+## 发布更新
+
+SwiftPM 按 `Package.resolved` 获取 Sparkle，构建脚本将框架与许可证放入应用。调试版使用独立的包标识。正式版使用 `Resources/Info.plist` 中的 `SUFeedURL` 和 `SUPublicEDKey`。只有选择自动检查或手动检查时才会请求更新。项目的签名私钥保存在发布机的登录钥匙串。
+
+1. 递增 `CFBundleVersion`，设置 `CFBundleShortVersionString`，更新首页与说明中的下载地址。
+2. 执行 `scripts/package.sh`。在发布机执行 `scripts/appcast.sh`，它用 Sparkle 官方工具生成、签名并验证 `docs/appcast.xml` 及其对应的 DMG 签名。
+3. 在 GitHub Releases 发布同一份 DMG，标签为 `v版本号`。保证下载地址可用后上线签名目录。对线上 XML 和 DMG 回下载校验。修改 XML 或重新打包后需要重新签名。
+
+独立发布的分支应使用自己的包标识、更新地址和公钥，并在 `AppUpdates.swift` 与发布脚本中设置对应的标识和仓库。详见 [Sparkle 发布文档](https://sparkle-project.org/documentation/publishing/)。
+
 ## 检查动画
 
 调试版可以离屏画图或在屏幕中央播放。下面的命令用备忘录图标分别绘制每种动画的 8 个时刻，随后只播放星轨和熔金，打印帧间隔、CPU、GPU 时间及内存。

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>动画编辑器 · HoldQuit</title>
+  <meta name="description" content="在浏览器里设计 HoldQuit 退出动画，调整图层、关键帧和缓动曲线，导出 JSON 在 Mac 上使用。">
+  <link rel="canonical" href="https://zccxl.github.io/HoldQuit-macOS/zh/editor/">
+  <link rel="alternate" hreflang="en" href="https://zccxl.github.io/HoldQuit-macOS/editor/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://zccxl.github.io/HoldQuit-macOS/zh/editor/">
+  <link rel="alternate" hreflang="x-default" href="https://zccxl.github.io/HoldQuit-macOS/editor/">
+  <link rel="icon" href="../../assets/holdquit.png">
+  <link rel="stylesheet" href="../../assets/editor.css?v=270">
+  <script type="module" src="../../assets/editor.js?v=270"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../"><img src="../../assets/holdquit.png" alt="" width="34" height="34">HoldQuit</a>
+    <h1>动画编辑器</h1>
+    <a id="language" lang="en" href="../../editor/">English</a>
+    <button id="import">导入</button>
+    <input id="file" type="file" hidden accept=".json,application/json">
+    <button id="copy">复制 JSON</button>
+    <button id="download" class="primary">下载 JSON ↓</button>
+  </header>
+  <main>
+    <div class="project">
+      <label class="name"><input id="name" aria-label="动画名称" autocomplete="off" placeholder="动画名称"></label>
+      <span id="status" role="status"></span>
+      <select id="template" aria-label="从模板创建">
+        <option value="">选择模板</option>
+        <option value="pulse">脉冲</option>
+      </select>
+    </div>
+    <div class="workspace">
+      <section class="panel stack">
+        <div class="group">
+          <div class="bar"><h2>图层</h2><span id="count"></span></div>
+          <div class="segments">
+            <button id="hold">按住时</button>
+            <button id="burst">按满后</button>
+          </div>
+          <div id="layers"></div>
+          <label class="add">＋ 添加图层
+            <select id="add" aria-label="添加图层"></select>
+          </label>
+        </div>
+        <div class="group">
+          <h2>整体效果</h2>
+          <div class="bar tint">
+            <label for="color">主题色</label>
+            <button id="auto">自动取色</button>
+            <input id="color" type="color">
+          </div>
+          <div id="adjustments"></div>
+        </div>
+      </section>
+      <section class="stage" aria-label="预览">
+        <canvas id="screen" width="780" height="780"></canvas>
+        <span id="clock"></span>
+        <button id="play">▶  播放动画</button>
+      </section>
+      <section class="panel inspector">
+        <div class="group">
+          <div class="bar">
+            <h2>所选图层</h2>
+            <div class="order">
+              <button id="up" title="上移">↑</button>
+              <button id="down" title="下移">↓</button>
+              <button id="remove" title="删除图层">−</button>
+            </div>
+          </div>
+          <select id="type" aria-label="图层类型"></select>
+          <div id="parameters"></div>
+        </div>
+        <div class="group">
+          <h2>关键帧</h2>
+          <div id="frame"></div>
+        </div>
+      </section>
+      <section class="panel timeline">
+        <div class="bar">
+          <h2>时间轴</h2>
+          <select id="property" aria-label="轨道属性"></select>
+          <button id="key" class="accent">＋ 关键帧</button>
+          <button id="reset">重置轨道</button>
+        </div>
+        <div class="plot">
+          <canvas id="curve"></canvas>
+          <div id="markers"></div>
+        </div>
+        <input id="scrub" type="range" min="0" max="100" step="1" aria-label="时间轴">
+        <div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      </section>
+    </div>
+    <footer>
+      <p>在 HoldQuit 2.7 或更高版本中，打开「动画库 → 导入」使用 JSON。Mac 上的 Metal 渲染效果与网页预览略有差别。</p>
+      <a href="../#store">动画商店</a>
+      <a href="https://github.com/zccxl/HoldQuit-macOS/blob/main/docs/community/README.md">投稿动画 ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

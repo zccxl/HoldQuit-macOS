@@ -1,0 +1,19 @@
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>HoldQuit</title>
+        <sparkle:bundleIdentifier>com.holdquit.app</sparkle:bundleIdentifier>
+        <item>
+            <title>2.7.0</title>
+            <pubDate>Sat, 26 Dec 2026 12:29:54 -0500</pubDate>
+            <sparkle:version>9</sparkle:version>
+            <sparkle:shortVersionString>2.7.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.0/HoldQuit-2.7.0.dmg" length="2371892" type="application/octet-stream" sparkle:edSignature="qHPUaCUvJFgI/MilKZ/02693CUPv3BPQkf8aNU64jGbVglpYUZhCf+QzrPv5cnHwSiy8OAq4Hr0cSektvv+UAg=="></enclosure>
+        </item>
+    </channel>
+</rss><!-- sparkle-signatures:
+edSignature: TDrum3D/f6ZKauYJVAj0E1VISa1Kwpq2EtKCwQGmZeC96n3jzt8VysWNQyxIX5Y2+5RSxj4gu5HjVxKCBTn5CA==
+length: 1122
+-->

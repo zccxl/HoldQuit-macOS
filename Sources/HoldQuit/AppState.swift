@@ -21,6 +21,7 @@ final class AppState {
     let settings: Settings
     let library: EffectLibrary
     let community = CommunityStore()
+    let updates = AppUpdates()
     private(set) var health: Health = .needsPermission
     private(set) var practice: (held: TimeInterval, quits: Bool)?
 

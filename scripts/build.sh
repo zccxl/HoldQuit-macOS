@@ -12,7 +12,7 @@ case "${1:-}" in
   --universal) ARGS+=(--arch arm64 --arch x86_64) ;;
 esac
 
-swift build "${ARGS[@]}" --product HoldQuit
+swift build "${ARGS[@]}" --product HoldQuit -Xlinker -rpath -Xlinker @executable_path/../Frameworks
 OUT_DIR=${HOLDQUIT_BUILD_DIR:-dist}
 mkdir -p "$OUT_DIR"
 STAGE=$(mktemp -d "$OUT_DIR/.build.XXXXXXXX")
@@ -20,6 +20,10 @@ trap 'rm -rf "$STAGE"' EXIT
 APP="$STAGE/$NAME.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$(swift build "${ARGS[@]}" --show-bin-path)/HoldQuit" "$APP/Contents/MacOS/HoldQuit"
+SPARKLE=.build/artifacts/sparkle/Sparkle
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$SPARKLE"/Sparkle.xcframework/macos-*/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
+cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp docs/community/catalog.json "$APP/Contents/Resources/community.json"
@@ -41,7 +45,7 @@ else
 fi
 
 codesign --force --sign "HoldQuit Dev" "$APP"
-codesign --verify --strict "$APP"
+codesign --verify --deep --strict "$APP"
 DEST="$OUT_DIR/$NAME.app"
 # 构建结果在完整签名后发布，拷贝和签名失败时原有产物仍在。
 if [[ -e "$DEST" ]]; then mv "$DEST" "$STAGE/previous"; fi

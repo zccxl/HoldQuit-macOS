@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             state.library.reload()
         }
         state.start()
+        state.updates.start()
         NotificationCenter.default.addObserver(self, selector: #selector(showPendingEffect),
             name: NSWindow.didEndSheetNotification, object: nil)
         showPendingEffect()

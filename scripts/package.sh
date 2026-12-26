@@ -20,6 +20,7 @@ HoldQuit · macOS 14+ · Apple 芯片 / Intel
 3. 在「系统设置 → 隐私与安全性 → 辅助功能」中打开 HoldQuit，允许拦截 ⌘Q。
 4. 在菜单栏打开 HoldQuit 设置，可在「通用」中试按 ⌘Q 或切换语言。
 5. 打开「动画商店」预览社区动画，添加到自己的动画库。
+6. 以后可从菜单栏检查更新。在「设置 → 通用」中可开启自动检查。
 
 HoldQuit · macOS 14+ · Apple silicon / Intel
 
@@ -31,6 +32,7 @@ HoldQuit · macOS 14+ · Apple silicon / Intel
 3. Enable HoldQuit in System Settings → Privacy & Security → Accessibility.
 4. Open Settings from the menu bar. Try ⌘Q in General and choose your language.
 5. Open Store to preview community effects and add them to your library.
+6. Check for updates from the menu bar. Enable automatic checks in Settings → General.
 TXT
 
 hdiutil create -quiet -volname "HoldQuit $VERSION" -srcfolder "$TMP/HoldQuit" -fs HFS+ -format UDZO "$TMP/new.dmg"

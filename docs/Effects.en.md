@@ -10,6 +10,33 @@
 4. To use the new effect for just one app, assign it under **应用规则** (App Rules) and select your previous default again in the library.
 5. Share a file using **… → 导出 JSON**. The recipient can choose **导入…** (Import) and select the JSON file or its folder. Importing an ID already in use creates a separate copy.
 
+## Timeline and keyframes
+
+In the Mac app or the [web editor](https://zccxl.github.io/HoldQuit-macOS/editor/), choose Hold or Finish, then a layer and property. Scrub to 45%, add a keyframe and set the icon scale to 1.3. Select a diamond to edit its value and easing to the next frame. Reset Track restores the base parameters. The browser keeps one local draft. You can remix Store templates or import and download JSON. The Canvas preview uses a sample icon. Check final colors, materials and particles in the Metal preview on your Mac.
+
+HoldQuit 2.7 adds optional `tracks` to schema version 1. Each property can have one track per layer. Each track contains 2–12 frames. Frame `time` runs from 0 to 1 within its phase. Include both endpoints and space frames at least 0.01 apart. Older builds use base parameters and discard tracks when saving edits.
+
+- All layers support `progress` (0–1), including reverse playback. The hold threshold still comes from General.
+- Icons support `scale` (0–1.5) and `opacity` (0–1). Layers with a radius or width support the corresponding `radius` (0.1–1.5) or `width` (0.005–0.25) track. Each samples the original phase time and overrides the base parameter.
+- Each frame requires `easing` for the interval to the next frame. Choose `linear`, `easeIn`, `easeOut`, `easeInOut` or `step`. Use `linear` for the final frame.
+
+This icon grows and then shrinks.
+
+```json
+{
+  "type": "icon",
+  "scale": [1, 0.82],
+  "tracks": [{
+    "property": "scale",
+    "frames": [
+      {"time": 0, "value": 1, "easing": "easeOut"},
+      {"time": 0.45, "value": 1.3, "easing": "easeInOut"},
+      {"time": 1, "value": 0.82, "easing": "linear"}
+    ]
+  }]
+}
+```
+
 ## Write a pack by hand
 
 Click **打开动画文件夹** (Open Effects Folder). Create a folder named `my.aurora` inside it and save this UTF-8 file as `effect.json`. Look for Aurora in the library. Change the orbit count from 5 to 8 and save to see the extra trails.

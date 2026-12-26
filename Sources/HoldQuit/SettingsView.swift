@@ -116,6 +116,20 @@ struct SettingsView: View {
                     Text(loginProblem).font(.callout).foregroundStyle(.secondary)
                 }
             }
+            if state.updates.available {
+                Section {
+                    HStack {
+                        Text("HoldQuit " + state.updates.version)
+                        Spacer()
+                        Button(tr("检查更新…", "Check for Updates…")) { state.updates.check() }
+                            .disabled(!state.updates.canCheck)
+                    }
+                    Toggle(tr("自动检查更新", "Automatically check for updates"), isOn: Binding(
+                        get: { state.updates.automatic },
+                        set: { state.updates.automatic = $0 }
+                    ))
+                }
+            }
         }
         .formStyle(.grouped)
     }

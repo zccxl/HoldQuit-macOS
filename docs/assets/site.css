@@ -333,3 +333,11 @@ dialog button {position: absolute; top: 12px; right: 12px; z-index: 2; border-ra
   .store-note a {font-size: 14px}
   .store-actions .open-app {padding: 10px 12px}
 }
+
+.store-note {flex-wrap: wrap}
+.store-actions {flex-wrap: wrap; gap: 8px}
+@media (max-width: 1100px) {
+  .store-actions {margin-inline: 2px}
+  .store-actions a {font-size: 13px}
+  .store-actions .open-app {padding: 9px}
+}

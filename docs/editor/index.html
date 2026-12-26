@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animation editor · HoldQuit</title>
+  <meta name="description" content="Design a HoldQuit animation in your browser. Edit layers, keyframes and easing, then download a JSON effect for Mac.">
+  <link rel="canonical" href="https://zccxl.github.io/HoldQuit-macOS/editor/">
+  <link rel="alternate" hreflang="en" href="https://zccxl.github.io/HoldQuit-macOS/editor/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://zccxl.github.io/HoldQuit-macOS/zh/editor/">
+  <link rel="alternate" hreflang="x-default" href="https://zccxl.github.io/HoldQuit-macOS/editor/">
+  <link rel="icon" href="../assets/holdquit.png">
+  <link rel="stylesheet" href="../assets/editor.css?v=270">
+  <script>
+    let choice = new URLSearchParams(location.search).get('lang');
+    try { choice ||= localStorage.getItem('holdquit.locale'); } catch {}
+    if (choice === 'zh' || (!choice && navigator.language.startsWith('zh'))) {
+      location.replace('../zh/editor/' + location.search + location.hash);
+    }
+  </script>
+  <script type="module" src="../assets/editor.js?v=270"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../"><img src="../assets/holdquit.png" alt="" width="34" height="34">HoldQuit</a>
+    <h1>Animation editor</h1>
+    <a id="language" lang="zh-Hans" href="../zh/editor/">中文</a>
+    <button id="import">Import</button>
+    <input id="file" type="file" hidden accept=".json,application/json">
+    <button id="copy">Copy JSON</button>
+    <button id="download" class="primary">Download JSON ↓</button>
+  </header>
+  <main>
+    <div class="project">
+      <label class="name"><input id="name" aria-label="Effect name" autocomplete="off" placeholder="Name your effect"></label>
+      <span id="status" role="status"></span>
+      <select id="template" aria-label="Start from a template">
+        <option value="">Templates</option>
+        <option value="pulse">Pulse</option>
+      </select>
+    </div>
+    <div class="workspace">
+      <section class="panel stack">
+        <div class="group">
+          <div class="bar"><h2>Layers</h2><span id="count"></span></div>
+          <div class="segments">
+            <button id="hold">Hold</button>
+            <button id="burst">Finish</button>
+          </div>
+          <div id="layers"></div>
+          <label class="add">+ Add layer
+            <select id="add" aria-label="Add layer"></select>
+          </label>
+        </div>
+        <div class="group">
+          <h2>Effect</h2>
+          <div class="bar tint">
+            <label for="color">Color</label>
+            <button id="auto">Auto</button>
+            <input id="color" type="color">
+          </div>
+          <div id="adjustments"></div>
+        </div>
+      </section>
+      <section class="stage" aria-label="Preview">
+        <canvas id="screen" width="780" height="780"></canvas>
+        <span id="clock"></span>
+        <button id="play">▶  Play effect</button>
+      </section>
+      <section class="panel inspector">
+        <div class="group">
+          <div class="bar">
+            <h2>Selected layer</h2>
+            <div class="order">
+              <button id="up" title="Move up">↑</button>
+              <button id="down" title="Move down">↓</button>
+              <button id="remove" title="Remove layer">−</button>
+            </div>
+          </div>
+          <select id="type" aria-label="Layer type"></select>
+          <div id="parameters"></div>
+        </div>
+        <div class="group">
+          <h2>Keyframe</h2>
+          <div id="frame"></div>
+        </div>
+      </section>
+      <section class="panel timeline">
+        <div class="bar">
+          <h2>Timeline</h2>
+          <select id="property" aria-label="Animated property"></select>
+          <button id="key" class="accent">+ Keyframe</button>
+          <button id="reset">Reset track</button>
+        </div>
+        <div class="plot">
+          <canvas id="curve"></canvas>
+          <div id="markers"></div>
+        </div>
+        <input id="scrub" type="range" min="0" max="100" step="1" aria-label="Timeline">
+        <div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      </section>
+    </div>
+    <footer>
+      <p>In HoldQuit 2.7+, choose Library → Import to use your JSON. The Mac preview uses Metal and may look different.</p>
+      <a href="../#store">Store</a>
+      <a href="https://github.com/zccxl/HoldQuit-macOS/blob/main/docs/community/README.md">Submit an effect ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

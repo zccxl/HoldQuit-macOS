@@ -214,8 +214,9 @@ struct EffectPicker: View {
 }
 
 struct EffectThumbnail: View {
+    private static let sampleBitmap = IconArt.bitmap(EffectIcon.sampleImage)
     let effect: EffectManifest
-    enum Phase: Hashable { case highlight, hold, burst }
+    enum Phase: Hashable { case highlight, hold(Float), burst(Float) }
     var phase: Phase = .highlight
     @State private var image: CGImage?
 
@@ -234,15 +235,15 @@ struct EffectThumbnail: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .task(id: Request(effect: effect, phase: phase)) {
-                guard let bitmap = IconArt.bitmap(EffectIcon.sampleImage) else { return }
+                guard !Task.isCancelled, let bitmap = Self.sampleBitmap else { return }
                 let result: CGImage?
-                if phase == .highlight {
+                switch phase {
+                case .highlight:
                     result = await Thumbnails.shared.image(for: effect, bitmap: bitmap)
-                } else {
-                    // 拖动滑块时合并相邻更新，草稿不进入动画库缓存。
-                    do { try await Task.sleep(for: .milliseconds(32)) } catch { return }
-                    let moment: EffectMoment = phase == .hold ? .hold(0.78) : .burst(0.19)
-                    result = await Thumbnails.shared.preview(effect, moment: moment, bitmap: bitmap)
+                case .hold(let p):
+                    result = await Thumbnails.shared.preview(effect, moment: .hold(p), bitmap: bitmap)
+                case .burst(let p):
+                    result = await Thumbnails.shared.preview(effect, moment: .burst(p), bitmap: bitmap)
                 }
                 if !Task.isCancelled { image = result }
             }
@@ -257,6 +258,7 @@ private actor Thumbnails {
     private var pending: [EffectManifest: [CheckedContinuation<CGImage?, Never>]] = [:]
 
     func preview(_ effect: EffectManifest, moment: EffectMoment, bitmap: CGImage) -> CGImage? {
+        guard !Task.isCancelled else { return nil }
         if icon == nil { icon = EffectIcon(art: IconArt(icon: bitmap, seed: "com.apple.finder")) }
         guard let icon, let renderer = EffectRenderer.shared else { return nil }
         let size = min(54, effect.previewSize * 1.8)

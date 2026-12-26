@@ -49,6 +49,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             ClosureItem(settings.isEnabled ? tr("暂停拦截", "Pause Protection") : tr("继续拦截", "Resume Protection")) { settings.isEnabled.toggle() })
         menu.addItem(.separator())
         menu.addItem(ClosureItem(tr("设置…", "Settings…"), key: ",") { [showSettings] in showSettings() })
+        if state.updates.available {
+            let updates = state.updates
+            let check = ClosureItem(tr("检查更新…", "Check for Updates…")) { updates.check() }
+            check.isEnabled = updates.canCheck
+            menu.addItem(check)
+        }
         menu.addItem(ClosureItem(tr("退出 HoldQuit", "Quit HoldQuit")) { NSApp.terminate(nil) })
     }
 
