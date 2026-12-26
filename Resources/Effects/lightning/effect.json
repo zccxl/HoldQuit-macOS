@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "lightning",
+  "name": "雷击",
+  "hold": [
+    {
+      "type": "preset",
+      "style": "lightning"
+    }
+  ],
+  "burstDuration": 0.6,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "lightning"
+    }
+  ]
+}

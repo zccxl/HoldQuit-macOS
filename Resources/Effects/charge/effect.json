@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "charge",
+  "name": "充能",
+  "hold": [
+    {
+      "type": "preset",
+      "style": "charge"
+    }
+  ],
+  "burstDuration": 0.6,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "charge"
+    }
+  ]
+}

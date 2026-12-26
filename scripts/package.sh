@@ -1,0 +1,39 @@
+#!/bin/bash
+# 打包成 dist/HoldQuit-版本号.dmg，打开后把应用拖进“应用程序”就能安装。
+set -euo pipefail
+cd "$(dirname "$0")/.."
+VERSION=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
+DMG="dist/HoldQuit-$VERSION.dmg"
+mkdir -p dist
+TMP=$(mktemp -d dist/.package.XXXXXXXX)
+trap 'rm -rf "$TMP"' EXIT
+
+HOLDQUIT_BUILD_DIR="$TMP/HoldQuit" scripts/build.sh --universal
+ln -s /Applications "$TMP/HoldQuit/应用程序"
+cat > "$TMP/HoldQuit/安装说明.txt" <<'TXT'
+HoldQuit · macOS 14+ · Apple 芯片 / Intel
+
+1. 将 HoldQuit 拖到旁边的「应用程序」，再从「应用程序」中打开。
+2. 本版本使用自签名证书，尚未经过 Apple 公证。如 macOS 提示无法验证开发者
+   或无法检查应用，请先关闭提示。确认来源可信后，打开「系统设置 → 隐私与安全性」，
+   向下滚动找到 HoldQuit，点「仍要打开」并确认。该例外只适用于 HoldQuit。
+3. 在「系统设置 → 隐私与安全性 → 辅助功能」中打开 HoldQuit，允许拦截 ⌘Q。
+4. 在菜单栏打开 HoldQuit 设置，可在「通用」中试按 ⌘Q。
+
+HoldQuit · macOS 14+ · Apple silicon / Intel
+
+1. Drag HoldQuit to Applications and launch it from there.
+2. This app is self-signed and has not been notarized by Apple. If macOS cannot
+   verify the developer or check the app, dismiss the alert. After confirming
+   the source, go to System Settings → Privacy & Security, scroll to HoldQuit,
+   choose Open Anyway, and confirm. This exception applies only to HoldQuit.
+3. Enable HoldQuit in System Settings → Privacy & Security → Accessibility.
+4. Open HoldQuit settings in the menu bar and try ⌘Q in 通用 (General).
+   The interface is in Simplified Chinese.
+TXT
+
+hdiutil create -quiet -volname "HoldQuit $VERSION" -srcfolder "$TMP/HoldQuit" -fs HFS+ -format UDZO "$TMP/new.dmg"
+hdiutil verify -quiet "$TMP/new.dmg"
+# 同一卷内完成替换，生成或校验失败时保留上一个镜像。
+mv -f "$TMP/new.dmg" "$DMG"
+echo "已生成 $DMG"

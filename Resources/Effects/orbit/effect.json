@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "orbit",
+  "name": "星轨",
+  "color": "#42E5FF",
+  "hold": [
+    { "type": "icon", "scale": [1, 0.82] },
+    { "type": "progressRing", "radius": 0.77, "width": 0.055 },
+    { "type": "orbits", "count": 3 }
+  ],
+  "burstDuration": 0.6,
+  "burst": [
+    { "type": "icon", "scale": [0.82, 0.02], "opacity": [1, 0] },
+    { "type": "wave", "count": 3 },
+    { "type": "sparks", "count": 48 }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "burn",
+  "name": "燃烧",
+  "hold": [
+    {
+      "type": "preset",
+      "style": "burn"
+    }
+  ],
+  "burstDuration": 0.75,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "burn"
+    }
+  ]
+}

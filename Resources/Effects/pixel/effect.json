@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "pixel",
+  "name": "像素",
+  "hold": [
+    {
+      "type": "preset",
+      "style": "pixel"
+    }
+  ],
+  "burstDuration": 0.7,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "pixel"
+    }
+  ]
+}

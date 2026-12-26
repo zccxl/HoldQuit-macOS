@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "shatter",
+  "name": "碎裂",
+  "hold": [
+    {
+      "type": "preset",
+      "style": "shatter"
+    }
+  ],
+  "burstDuration": 0.52,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "shatter"
+    }
+  ]
+}

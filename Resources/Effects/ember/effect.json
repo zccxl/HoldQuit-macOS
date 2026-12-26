@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "ember",
+  "name": "熔金",
+  "color": "#FF9836",
+  "hold": [
+    { "type": "icon", "scale": [1, 1] },
+    { "type": "segments", "count": 32, "radius": 0.82 }
+  ],
+  "burstDuration": 0.7,
+  "burst": [
+    { "type": "shatter" },
+    { "type": "sparks", "count": 88 }
+  ]
+}

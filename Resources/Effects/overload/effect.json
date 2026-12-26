@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "overload",
+  "name": "过载",
+  "hold": [
+    {
+      "type": "preset",
+      "style": "overload"
+    }
+  ],
+  "burstDuration": 0.6,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "overload"
+    }
+  ]
+}

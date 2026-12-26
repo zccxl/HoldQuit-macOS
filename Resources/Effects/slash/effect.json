@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "slash",
+  "name": "斩击",
+  "hold": [
+    {
+      "type": "preset",
+      "style": "slash"
+    }
+  ],
+  "burstDuration": 0.6,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "slash"
+    }
+  ]
+}

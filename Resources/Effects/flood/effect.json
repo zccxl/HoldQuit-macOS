@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "flood",
+  "name": "灌注",
+  "hold": [
+    {
+      "type": "preset",
+      "style": "flood"
+    }
+  ],
+  "burstDuration": 0.7,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "flood"
+    }
+  ]
+}

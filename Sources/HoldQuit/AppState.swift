@@ -1,0 +1,215 @@
+import AppKit
+import HoldQuitCore
+import Observation
+
+enum Health {
+    case running, paused, needsPermission, failed
+
+    var title: String {
+        switch self {
+        case .running: "正在拦截 ⌘Q"
+        case .paused: "已暂停拦截"
+        case .needsPermission: "需要辅助功能权限"
+        case .failed: "拦截没有启动，正在重试"
+        }
+    }
+}
+
+/// 把设置、监听、前台应用和退出控制连在一起。
+@MainActor @Observable
+final class AppState {
+    let settings: Settings
+    let library: EffectLibrary
+    private(set) var health: Health = .needsPermission
+    private(set) var practice: (held: TimeInterval, quits: Bool)?
+
+    @ObservationIgnored var onHealthChange: () -> Void = {}
+    @ObservationIgnored private let quitter: QuitController
+    @ObservationIgnored private var tap: EventTap!
+    @ObservationIgnored private var tapStatus: EventTap.Status = .stopped
+    @ObservationIgnored private var trusted = false
+    @ObservationIgnored private var sleeping = false
+    @ObservationIgnored private var sessionInactive = false
+    @ObservationIgnored private var quitKeyCode: Int64?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+
+    init(settings: Settings) {
+        self.settings = settings
+        library = EffectLibrary()
+        quitter = QuitController(settings: settings, library: library)
+        tap = EventTap(
+            onEffect: { [weak self] effect in
+                DispatchQueue.main.async { self?.quitter.handle(effect) }
+            },
+            onStatus: { [weak self] status in
+                DispatchQueue.main.async { self?.tapStatusChanged(status) }
+            })
+        quitter.onPractice = { [weak self] held, quits in self?.practice = (held, quits) }
+        settings.onChange = { [weak self] in self?.applySettings() }
+    }
+
+    func start() {
+        let workspace = NSWorkspace.shared.notificationCenter
+        observe(workspace, NSWorkspace.didActivateApplicationNotification) { state in
+            state.updateFront()
+            state.prepareFront()
+        }
+        observe(workspace, NSWorkspace.willSleepNotification) { state in
+            state.sleeping = true
+            state.suspend()
+        }
+        observe(workspace, NSWorkspace.didWakeNotification) { state in
+            state.sleeping = false
+            state.resume()
+        }
+        observe(workspace, NSWorkspace.sessionDidResignActiveNotification) { state in
+            state.sessionInactive = true
+            state.suspend()
+        }
+        observe(workspace, NSWorkspace.sessionDidBecomeActiveNotification) { state in
+            state.sessionInactive = false
+            state.resume()
+        }
+        observe(workspace, NSWorkspace.screensDidSleepNotification) { $0.cancelGesture() }
+        observe(workspace, NSWorkspace.screensDidWakeNotification) { $0.resume() }
+        observe(NotificationCenter.default, .NSCalendarDayChanged) { _ in LogFile.shared.cleanUp() }
+        observe(DistributedNotificationCenter.default(), KeyboardLayout.didChange) { $0.updateLayout() }
+
+        updateLayout()
+        updateFront()
+        applySettings()
+        library.start()
+
+        // 权限被关掉或监听断开时系统不一定通知，定时核对一次。
+        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkHealth() }
+        }
+        timer.tolerance = 0.5
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    /// 在屏幕中央播放一遍当前选的动画。
+    func previewEffect(_ effect: EffectManifest, appID: String? = nil) {
+        quitter.preview(effect, appID: appID)
+    }
+
+    var selectedEffect: EffectManifest {
+        library.catalog.resolve(defaultID: settings.effectID, appID: nil, assignments: [:])
+    }
+
+    static var isTrusted: Bool { AXIsProcessTrusted() }
+
+    static func requestPermission() {
+        // kAXTrustedCheckOptionPrompt 的值；它是全局变量，Swift 6 不允许直接引用。
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+    }
+
+    static func openPermissionSettings() {
+        NSWorkspace.shared.open(
+            URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
+
+    private func observe(
+        _ center: NotificationCenter, _ name: Notification.Name,
+        _ action: @escaping @MainActor (AppState) -> Void
+    ) {
+        observers.append(
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if let self { action(self) } }
+            })
+    }
+
+    private func applySettings() {
+        tap.configure(duration: settings.holdDuration, excluded: Set(settings.excluded))
+        checkHealth()
+        prepareFront()
+    }
+
+    private func cancelGesture() {
+        tap.interrupt()
+        quitter.interrupt()
+    }
+
+    private func suspend() {
+        cancelGesture()
+        tap.ensure(running: false)
+        quitter.hud.prepare(for: nil)
+    }
+
+    private func resume() {
+        guard !sleeping, !sessionInactive else { return }
+        cancelGesture()
+        updateLayout()
+        updateFront()
+        checkHealth()
+        prepareFront()
+        LogFile.shared.cleanUp()
+    }
+
+    private func updateLayout() {
+        let code = KeyboardLayout.quitKeyCode()
+        guard code != quitKeyCode else { return }
+        if quitKeyCode != nil { quitter.interrupt() }
+        quitKeyCode = code
+        tap.setLayout(code)
+        LogFile.shared.write("Q 键的键码是 \(code)")
+    }
+
+    private func updateFront() {
+        let app = NSWorkspace.shared.frontmostApplication
+        tap.setFront(
+            app.map {
+                HoldMachine.Target(
+                    pid: $0.processIdentifier, bundleID: $0.bundleIdentifier,
+                    isSelf: $0.processIdentifier == getpid())
+            })
+        #if DEBUG
+        let click = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .leftMouseDown)
+        LogFile.shared.write(
+            "前台：\(app?.localizedName ?? "无")（进程 \(app?.processIdentifier ?? 0)），\(String(format: "%.1f", click)) 秒前点过鼠标")
+        #endif
+    }
+
+    private func prepareFront() {
+        guard health == .running, !sleeping, !sessionInactive,
+            let app = NSWorkspace.shared.frontmostApplication, !settings.isExcluded(app.bundleIdentifier)
+        else {
+            quitter.hud.prepare(for: nil)
+            return
+        }
+        quitter.hud.prepare(for: app)
+    }
+
+    private func checkHealth() {
+        guard !sleeping, !sessionInactive else { return }
+        trusted = settings.isEnabled && Self.isTrusted
+        tap.ensure(running: trusted)
+        refreshHealth()
+    }
+
+    private func tapStatusChanged(_ status: EventTap.Status) {
+        tapStatus = status
+        refreshHealth()
+    }
+
+    private func refreshHealth() {
+        let new: Health
+        if !settings.isEnabled {
+            new = .paused
+        } else if !trusted {
+            new = .needsPermission
+        } else {
+            switch tapStatus {
+            case .running: new = .running
+            case .failed: new = .failed
+            case .stopped: return  // 正在启动，等监听线程回报
+            }
+        }
+        guard new != health else { return }
+        if health == .running { quitter.interrupt() }
+        health = new
+        prepareFront()
+        LogFile.shared.write("状态：\(new.title)")
+        onHealthChange()
+    }
+}

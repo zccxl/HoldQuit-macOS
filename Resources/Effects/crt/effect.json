@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "crt",
+  "name": "关机",
+  "hold": [
+    {
+      "type": "preset",
+      "style": "crt"
+    }
+  ],
+  "burstDuration": 0.46,
+  "burst": [
+    {
+      "type": "preset",
+      "style": "crt"
+    }
+  ]
+}
