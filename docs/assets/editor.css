@@ -59,6 +59,8 @@ main {width: min(94%, 1240px); margin: auto}
   background-image: radial-gradient(#7d769c 0.65px, transparent 1px); background-size: 19px 19px;
 }
 #screen {position: absolute; width: 100%; height: 96%; object-fit: contain; inset: 0}
+/* The preset sheets include a dark square backdrop. Blend its rim into the stage. */
+#screen.has-preset {mask-image: radial-gradient(circle closest-side, black 78%, transparent 100%)}
 #play {
   position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); color: white;
   background: #ffffff18; border: 1px solid #ffffff3d; border-radius: 22px; padding: 9px 18px; white-space: nowrap;

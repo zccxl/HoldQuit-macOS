@@ -1,5 +1,6 @@
 import {bodies, curves, framesFor, kinds, properties, ranges, sample, serialize, styles, valid} from './timeline.js';
 import {preview} from './preview.js';
+import {editorTemplates} from './editor-templates.js';
 
 const $ = id => document.getElementById(id);
 const zh = document.documentElement.lang.startsWith('zh');
@@ -18,21 +19,7 @@ const styleNames = zh ? ['碎裂', '斩击', '黑洞', '跃迁', '雷击', '燃�
   ['Shatter', 'Slash', 'Black Hole', 'Warp', 'Lightning', 'Burn', 'Dust', 'CRT', 'Charge', 'Overload', 'Flood', 'Lock-on', 'Fuse', 'Pixel'];
 const icons = {icon: '▣', preset: '✦', progressRing: '◔', segments: '◌', progressBar: '▬',
   orbits: '◎', glow: '☼', sparks: '✳', wave: '◉', shatter: '✧'};
-const pulse = {
-  schemaVersion: 1, id: 'pulse', name: 'Pulse', nameZh: '脉冲', color: '#9A86FF', speed: 1, intensity: 1,
-  hold: [
-    {type: 'icon', scale: [1, .8], tracks: [{property: 'scale', frames: [
-      {time: 0, value: 1, easing: 'easeOut'}, {time: .28, value: .62, easing: 'easeInOut'},
-      {time: .65, value: 1.18, easing: 'easeIn'}, {time: 1, value: .8, easing: 'linear'}
-    ]}]},
-    {type: 'progressRing', radius: .85, width: .04},
-    {type: 'orbits', radius: 1.13, count: 4},
-    {type: 'sparks', count: 62}
-  ],
-  burstDuration: .65,
-  burst: [{type: 'icon', scale: [.8, .05], opacity: [1, 0]}, {type: 'wave', count: 3}, {type: 'sparks', count: 75}]
-};
-const templates = new Map([['pulse', pulse]]);
+const templates = new Map(editorTemplates.map(item => [item.id, item]));
 const draftKey = 'holdquit.editor.v1';
 const query = new URLSearchParams(location.search);
 const makeID = () => 'local.' + crypto.randomUUID();
@@ -40,7 +27,9 @@ const round = n => Math.round(n * 1000) / 1000;
 let effect, phase, selected, property, time;
 let animation = 0;
 let playing = null;
-let revision = 0;
+let draftInUse = false;
+let requestedID = query.get('effect');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const current = () => effect[phase][selected];
 const frames = () => framesFor(current(), property);
 const frameIndex = list => list.findIndex(frame => Math.abs(frame.time - time) < .0001);
@@ -52,7 +41,8 @@ function status(message, error = false) {
   $('status').classList.toggle('error', error);
 }
 function save() {
-  revision++;
+  requestedID = null;
+  draftInUse = true;
   if (!valid(effect)) {
     status(t('Check the name and file size (64 KiB max).', '请检查名称和文件大小（上限 64 KiB）。'), true);
     return false;
@@ -107,6 +97,7 @@ function refreshPreview() {
   if (!effect) return;
   const part = playing?.part ?? phase;
   const progress = playing?.progress ?? time;
+  $('screen').classList.toggle('has-preset', effect[part].some(layer => layer.type === 'preset'));
   draw(effect, part, progress);
   $('clock').textContent = $(part).textContent + '  ·  ' + Math.round(progress * 100) + '%';
 }
@@ -115,7 +106,7 @@ function stop() {
   playing = null;
   $('play').textContent = t('▶  Play effect', '▶  播放动画');
 }
-$('play').onclick = () => {
+function play() {
   if (playing) {
     stop();
     refreshPreview();
@@ -137,7 +128,8 @@ $('play').onclick = () => {
     animation = requestAnimationFrame(step);
   }
   step(started);
-};
+}
+$('play').onclick = play;
 
 function renderGlobal() {
   $('name').value = displayName(effect);
@@ -408,18 +400,21 @@ function load(value, copy = false) {
   renderGlobal();
   selectPhase('hold');
 }
-function replace(value) {
-  if (revision > 0 && !confirm(t('Replace the current draft? Download it first to keep a copy.',
+function replace(value, fromTemplate = false) {
+  if (draftInUse && !confirm(t('Replace the current draft? Download it first to keep a copy.',
     '替换当前草稿？如需保留，请先下载。'))) return;
   load(value, true);
-  save();
+  if (save() && fromTemplate) {
+    draftInUse = false;
+    if (!reducedMotion.matches) play();
+  }
   query.delete('effect');
   history.replaceState(null, '', location.pathname + (query.size ? '?' + query : ''));
 }
 $('template').onchange = event => {
   const template = templates.get(event.target.value);
   event.target.value = '';
-  if (template) replace(template);
+  if (template) replace(template, true);
 };
 $('import').onclick = () => $('file').click();
 $('file').onchange = async event => {
@@ -467,22 +462,33 @@ try {
   const value = JSON.parse(localStorage.getItem(draftKey));
   if (valid(value)) draft = value;
 } catch {}
-load(draft ?? pulse, !draft);
-revision = draft ? 1 : 0;
-const editingAtStart = revision;
+function addGroup(label, effects) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  for (const item of effects) group.append(new Option(displayName(item), item.id));
+  $('template').append(group);
+}
+
+addGroup(t('Editor templates', '编辑器模板'), editorTemplates);
+load(draft ?? templates.get('pulse'), !draft);
+draftInUse = Boolean(draft);
 new ResizeObserver(renderCurve).observe(plot);
 
+const builtIn = templates.get(requestedID);
+if (builtIn) replace(builtIn, true);
 try {
   const response = await fetch(new URL('../community/catalog.json', import.meta.url));
   if (!response.ok) throw new Error();
   const catalog = await response.json();
+  const community = [];
   for (const {effect: item} of catalog.items) {
-    if (!valid(item)) continue;
+    if (!valid(item) || templates.has(item.id)) continue;
     templates.set(item.id, item);
-    $('template').add(new Option(displayName(item), item.id));
+    community.push(item);
   }
-  const requested = templates.get(query.get('effect'));
-  if (requested && editingAtStart === revision) replace(requested);
+  if (community.length) addGroup(t('Community Store', '动画商店'), community);
+  const requested = community.find(item => item.id === requestedID);
+  if (requested) replace(requested, true);
 } catch {
   status(t('Community templates unavailable.', '暂时无法加载社区模板。'), true);
 }
