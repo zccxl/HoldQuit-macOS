@@ -49,9 +49,9 @@ final class HUD {
         preparingPID = pid
         preparing = Task.detached(priority: .userInitiated) { [weak self] in
             guard !Task.isCancelled else { return }
-            let art = IconArt(icon: bitmap, seed: seed)
+            let prepared = IconArt.Prepared(icon: bitmap, seed: seed)
             guard !Task.isCancelled else { return }
-            let icon = EffectIcon(art: art)
+            let icon = EffectIcon(prepared)
             await self?.store(icon, for: app)
         }
     }
@@ -125,9 +125,9 @@ final class HUD {
             let icon: EffectIcon?
             if let appID, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: appID),
                 let bitmap = IconArt.bitmap(NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false))) {
-                let art = await Task.detached(priority: .userInitiated) { IconArt(icon: bitmap, seed: appID) }.value
+                let prepared = await Task.detached(priority: .userInitiated) { IconArt.Prepared(icon: bitmap, seed: appID) }.value
                 guard !Task.isCancelled else { return }
-                icon = EffectIcon(art: art)
+                icon = EffectIcon(prepared)
             } else {
                 icon = EffectIcon.sample
             }

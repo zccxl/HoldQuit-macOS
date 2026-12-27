@@ -275,7 +275,7 @@ private actor Thumbnails {
 
     func preview(_ effect: EffectManifest, moment: EffectMoment, bitmap: CGImage) -> CGImage? {
         guard !Task.isCancelled else { return nil }
-        if icon == nil { icon = EffectIcon(art: IconArt(icon: bitmap, seed: "com.apple.finder")) }
+        if icon == nil { icon = EffectIcon(IconArt.Prepared(icon: bitmap, seed: "com.apple.finder")) }
         guard let icon, let renderer = EffectRenderer.shared else { return nil }
         let size = min(54, effect.previewSize * 1.8)
         let frame = EffectScene.frame(effect, moment, art: icon.art, size: size, time: 0.37)
@@ -296,7 +296,7 @@ private actor Thumbnails {
     }
 
     private func draw(_ bitmap: CGImage) {
-        if icon == nil { icon = EffectIcon(art: IconArt(icon: bitmap, seed: "com.apple.finder")) }
+        if icon == nil { icon = EffectIcon(IconArt.Prepared(icon: bitmap, seed: "com.apple.finder")) }
         let effects = Array(pending.keys)
         var rendered: [CGImage] = []
         if let icon, let renderer = EffectRenderer.shared {

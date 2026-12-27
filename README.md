@@ -4,7 +4,7 @@
 
 **Hold ⌘Q to quit. Release early to cancel.** HoldQuit is a free macOS menu bar app that prevents accidental Command+Q quits. While you hold the shortcut, the frontmost app’s icon animates at the center of its display. Once the timer fills, HoldQuit requests a normal quit so the app can still ask you to save your work.
 
-**[Download HoldQuit 2.7.1 · Universal DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.1/HoldQuit-2.7.1.dmg)** · [Web editor](https://zccxl.github.io/HoldQuit-macOS/editor/) · [Community Store](https://zccxl.github.io/HoldQuit-macOS/#store) · [Try 22 built-in effects](https://zccxl.github.io/HoldQuit-macOS/#effects) · [Watch the 22-second demo](https://zccxl.github.io/HoldQuit-macOS/media/holdquit.mp4) · [All releases](https://github.com/zccxl/HoldQuit-macOS/releases)
+**[Download HoldQuit 2.7.2 · Universal DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.2/HoldQuit-2.7.2.dmg)** · [Web editor](https://zccxl.github.io/HoldQuit-macOS/editor/) · [Community Store](https://zccxl.github.io/HoldQuit-macOS/#store) · [Try 22 built-in effects](https://zccxl.github.io/HoldQuit-macOS/#effects) · [Watch the 22-second demo](https://zccxl.github.io/HoldQuit-macOS/media/holdquit.mp4) · [All releases](https://github.com/zccxl/HoldQuit-macOS/releases)
 
 ![Orbit, Ember, Lock-on and Pixel playing through the hold and finish phases](docs/images/effects.gif)
 
@@ -14,7 +14,7 @@
 
 Requires macOS 14 or later on Apple silicon or Intel. The interface follows your system language. Choose System, English or Simplified Chinese under **General → Language**.
 
-1. Open `HoldQuit-2.7.1.dmg`, drag HoldQuit to Applications, and launch it from there.
+1. Open `HoldQuit-2.7.2.dmg`, drag HoldQuit to Applications, and launch it from there.
 2. This build is self-signed and has not been notarized by Apple. If macOS cannot verify the developer or check the app, dismiss the alert. Once you have confirmed the download came from this project, scroll down in **System Settings → Privacy & Security**, find HoldQuit, choose **Open Anyway**, and confirm. The exception applies only to HoldQuit. [Apple’s instructions](https://support.apple.com/en-us/102445)
 3. Open **System Settings → Privacy & Security → Accessibility** and enable HoldQuit so it can intercept ⌘Q.
 4. Open settings from the menu bar. Try ⌘Q in **General** to see the elapsed time and whether the hold would have triggered a quit. The default is 0.3 seconds, adjustable from 0.2 to 1 second.
@@ -26,7 +26,7 @@ Requires macOS 14 or later on Apple silicon or Intel. The interface follows your
 
 Switching apps, pressing another key, or changing the keyboard mapping for Q cancels a hold. With Reduce Motion enabled, HoldQuit uses a static icon, a progress bar, and a fade.
 
-Upgrading from 2.6 or earlier? Install 2.7.1 once from the DMG. From 2.7 onward, use **Check for Updates** in the menu bar or **Settings → General**. Confirm the download and relaunch to install. Automatic checks are opt-in. Sparkle verifies the signed feed on GitHub Pages and checks the download from GitHub Releases before extraction.
+Upgrading from 2.6 or earlier? Install 2.7.2 once from the DMG. From 2.7 onward, use **Check for Updates** in the menu bar or **Settings → General**. Confirm the download and relaunch to install. Automatic checks are opt-in. Sparkle verifies the signed feed on GitHub Pages and checks the download from GitHub Releases before extraction.
 
 ## Community Store
 
@@ -68,7 +68,7 @@ Each effect is a folder containing one `effect.json` file. Export a JSON file fr
     └── effect.json
 ```
 
-The 22 bundled effects use the same format. Version 2.7.1 adds Radar Echo, Total Eclipse, Tape Rewind, Rip Tide, Shutter Cut and Double Firework. Select one in **Library → Built-in** and choose **Duplicate and Edit** to change its keyframes. Start with [Orbit](Resources/Effects/orbit/effect.json) or [Ember](Resources/Effects/ember/effect.json), then explore the [format and example](docs/Effects.en.md).
+All 22 built-in effects use this format, including Radar Echo, Total Eclipse, Tape Rewind, Rip Tide, Shutter Cut and Double Firework. Select one in **Library → Built-in** and choose **Duplicate and Edit** to change its keyframes. Start with [Orbit](Resources/Effects/orbit/effect.json) or [Ember](Resources/Effects/ember/effect.json), then explore the [format and example](docs/Effects.en.md).
 
 ## Build from source
 

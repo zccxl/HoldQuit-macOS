@@ -29,6 +29,7 @@ final class AppState {
     @ObservationIgnored private let quitter: QuitController
     @ObservationIgnored private var tap: EventTap!
     @ObservationIgnored private var tapStatus: EventTap.Status = .stopped
+    @ObservationIgnored private var healthTimer: Timer?
     @ObservationIgnored private var trusted = false
     @ObservationIgnored private var sleeping = false
     @ObservationIgnored private var sessionInactive = false
@@ -81,12 +82,21 @@ final class AppState {
         updateFront()
         applySettings()
         library.start()
+    }
 
+    private func updateHealthTimer() {
+        guard settings.isEnabled, !sleeping, !sessionInactive else {
+            healthTimer?.invalidate()
+            healthTimer = nil
+            return
+        }
+        guard healthTimer == nil else { return }
         // 权限被关掉或监听断开时系统不一定通知，定时核对一次。
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkHealth() }
         }
         timer.tolerance = 0.5
+        healthTimer = timer
         RunLoop.main.add(timer, forMode: .common)
     }
 
@@ -123,6 +133,7 @@ final class AppState {
 
     private func applySettings() {
         tap.configure(duration: settings.holdDuration, excluded: Set(settings.excluded))
+        updateHealthTimer()
         checkHealth()
         prepareFront()
     }
@@ -133,6 +144,7 @@ final class AppState {
     }
 
     private func suspend() {
+        updateHealthTimer()
         cancelGesture()
         tap.ensure(running: false)
         quitter.hud.prepare(for: nil)
@@ -143,6 +155,7 @@ final class AppState {
         cancelGesture()
         updateLayout()
         updateFront()
+        updateHealthTimer()
         checkHealth()
         prepareFront()
         LogFile.shared.cleanUp()
@@ -184,8 +197,10 @@ final class AppState {
 
     private func checkHealth() {
         guard !sleeping, !sessionInactive else { return }
+        let wasTrusted = trusted
         trusted = settings.isEnabled && Self.isTrusted
-        tap.ensure(running: trusted)
+        // 有权限时持续检查监听端口；失去权限时只需停一次。
+        if trusted || wasTrusted { tap.ensure(running: trusted) }
         refreshHealth()
     }
 

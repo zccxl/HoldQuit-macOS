@@ -80,13 +80,13 @@ final class EffectRenderer: Sendable {
         }
     }
 
-    func texture(for art: IconArt) -> (any MTLTexture)? {
+    func texture(for prepared: IconArt.Prepared) -> (any MTLTexture)? {
         let side = IconArt.side
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: side, height: side, mipmapped: true)
         guard let texture = device.makeTexture(descriptor: d), let commands = queue.makeCommandBuffer(),
             let blit = commands.makeBlitCommandEncoder()
         else { return nil }
-        texture.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, withBytes: art.pixels, bytesPerRow: side * 4)
+        texture.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, withBytes: prepared.pixels, bytesPerRow: side * 4)
         blit.generateMipmaps(for: texture)
         blit.endEncoding()
         commands.commit()
@@ -163,9 +163,16 @@ final class EffectRenderer: Sendable {
 
         func drawQuads(_ list: [EffectQuad]) -> Bool {
             guard !list.isEmpty else { return true }
-            guard let buffer = buffer(list) else { return false }
-            encoder.setVertexBuffer(buffer, offset: 0, index: 0)
-            encoder.setFragmentBuffer(buffer, offset: 0, index: 0)
+            let length = list.count * MemoryLayout<EffectQuad>.stride
+            // Metal 可直接复制小于 4 KiB 的临时数据，省下每帧为小批次创建缓冲区的开销。
+            if length < 4096 {
+                encoder.setVertexBytes(list, length: length, index: 0)
+                encoder.setFragmentBytes(list, length: length, index: 0)
+            } else {
+                guard let buffer = buffer(list) else { return false }
+                encoder.setVertexBuffer(buffer, offset: 0, index: 0)
+                encoder.setFragmentBuffer(buffer, offset: 0, index: 0)
+            }
             // 前后顺序不能变，所以把连续的同类图形并成一批。
             var start = 0
             while start < list.count {

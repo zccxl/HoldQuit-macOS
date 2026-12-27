@@ -8,15 +8,15 @@ struct EffectIcon {
     let art: IconArt
     let texture: any MTLTexture
 
-    init?(art: IconArt) {
-        guard let texture = EffectRenderer.shared?.texture(for: art) else { return nil }
-        self.art = art
+    init?(_ prepared: IconArt.Prepared) {
+        guard let texture = EffectRenderer.shared?.texture(for: prepared) else { return nil }
+        self.art = prepared.art
         self.texture = texture
     }
 
     @MainActor init?(_ image: NSImage, seed: String) {
         guard let bitmap = IconArt.bitmap(image) else { return nil }
-        self.init(art: IconArt(icon: bitmap, seed: seed))
+        self.init(IconArt.Prepared(icon: bitmap, seed: seed))
     }
 
     @MainActor static let sampleImage = NSWorkspace.shared.icon(forFile: "/System/Library/CoreServices/Finder.app")
@@ -57,6 +57,7 @@ final class EffectView: NSView {
     /// 图标已经静止并且画好了，后面只改透明度，不用重画。
     private var isSettled = false
     private var link: CADisplayLink?
+    private var resumeTimer: Timer?
     private var afterBurst: (() -> Void)?
 
     override init(frame: NSRect) {
@@ -133,7 +134,7 @@ final class EffectView: NSView {
             link?.preferredFrameRateRange = CAFrameRateRange(minimum: 48, maximum: 80, preferred: 72)
             link?.add(to: .main, forMode: .common)
         }
-        link?.isPaused = false
+        setRefreshing(true)
         draw(at: CACurrentMediaTime())
     }
 
@@ -141,7 +142,7 @@ final class EffectView: NSView {
         let next = afterBurst
         afterBurst = nil
         phase = .idle
-        link?.isPaused = true
+        setRefreshing(false)
         progressBar.isHidden = true
         icon = nil
         progress = 0
@@ -149,6 +150,25 @@ final class EffectView: NSView {
         metal?.removeFromSuperlayer()
         metal = nil
         onIdle()
+    }
+
+    private func setRefreshing(_ active: Bool) {
+        resumeTimer?.invalidate()
+        resumeTimer = nil
+        link?.isPaused = !active
+    }
+
+    /// 图标和文字都静止后暂停逐帧回调，提前两帧恢复，淡出仍按阶段开始时间计算。
+    private func pauseUntilFade(at offset: Double) {
+        guard let link, resumeTimer == nil else { return }
+        let delay = startedAt + offset - CACurrentMediaTime() - 2 * link.duration
+        guard delay > 0.05 else { return }
+        link.isPaused = true
+        let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.setRefreshing(true) }
+        }
+        resumeTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     @objc private func tick(_ link: CADisplayLink) {
@@ -206,6 +226,7 @@ final class EffectView: NSView {
             guard s < 1.4 else { return stop() }
             opacity = 1 - ramp(1.2, 1.4, s)
             textAlpha = ramp(0.05, 0.2, s)
+            if s >= 0.2, isSettled || icon == nil { pauseUntilFade(at: 1.2) }
             if !calm, s < 0.5 {
                 let swing = abs(from * exp(-13 * s) * cos(26 * s))
                 build = { [style] in
@@ -217,6 +238,7 @@ final class EffectView: NSView {
             guard s < end + 0.2 else { return stop() }
             opacity = ramp(0, 0.16, s) * (1 - ramp(end, end + 0.2, s))
             textAlpha = 1
+            if s >= 0.16, isSettled || icon == nil { pauseUntilFade(at: seconds) }
             let scale = calm ? 1 : 1 + 0.14 * exp(-9 * s) * cos(20 * s)
             build = { EffectScene.still(art: $0, size: size, scale: scale, alpha: 1) }
         case .leaving:
@@ -269,6 +291,7 @@ final class EffectView: NSView {
         if !isIdle {
             isSettled = false
             layoutContents()
+            setRefreshing(true)
         }
     }
 

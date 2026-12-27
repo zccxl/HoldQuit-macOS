@@ -8,6 +8,17 @@ extension EffectScene {
         _ effect: EffectManifest, _ moment: EffectMoment, art: IconArt, size: Float, time: Float,
         reach: Float = 2.7, shadow: Float = 0
     ) -> EffectFrame {
+        var frame = compose(effect, moment, art: art, size: size, time: time, reach: reach, shadow: shadow)
+        // 图层淡出和发光强度都会改变透明度。合成后统一剔除，保持可见图形的绘制顺序。
+        frame.under.removeAll { $0.color.w == 0 }
+        frame.over.removeAll { $0.color.w == 0 }
+        return frame
+    }
+
+    private static func compose(
+        _ effect: EffectManifest, _ moment: EffectMoment, art: IconArt, size: Float, time: Float,
+        reach: Float, shadow: Float
+    ) -> EffectFrame {
         let layers: [EffectManifest.Layer]
         let progress: Float
         let holding: Bool
@@ -160,9 +171,9 @@ extension EffectScene {
         case .wave:
             for i in 0..<count {
                 let v = min(1, max(0, p - Float(i) * 0.13) * speed)
-                if v == 0 { continue }
-                let r = size * (0.2 + 1.48 * (1 - pow(1 - v, 2)))
                 let fade = 1 - ramp(0.08, 0.72, v)
+                guard v > 0, fade > 0 else { continue }
+                let r = size * (0.2 + 1.48 * (1 - pow(1 - v, 2)))
                 frame.over.append(ring(r, width: size * 0.052 * (1 - v), light, 0.95 * fade))
                 frame.over.append(glow(r * 1.1, color, 0.23 * fade))
             }
@@ -175,9 +186,11 @@ extension EffectScene {
                 }
                 return
             }
-            let e = 1 - pow(1 - p, 3 * speed)
             let fade = 1 - ramp(0.11, 0.88, p)
-            frame.over.append(glow(size * (1.4 - p), color, 0.9 * (1 - ramp(0, 0.33, p))))
+            guard fade > 0 else { return }
+            let e = 1 - pow(1 - p, 3 * speed)
+            let flash = 1 - ramp(0, 0.33, p)
+            if flash > 0 { frame.over.append(glow(size * (1.4 - p), color, 0.9 * flash)) }
             for (i, k) in art.particles.prefix(count).enumerated() {
                 let dir = direction(Float(i) * 2.4 + k.angle * 0.12)
                 let end = dir * size * (0.19 + e * (0.43 + k.decay * 1.04))

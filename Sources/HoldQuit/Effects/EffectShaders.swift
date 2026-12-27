@@ -108,12 +108,17 @@ enum EffectShaders {
         c.rgb *= mix(0.06, 1.0, smoothstep(0.02, 0.2, d));
         c.rgb += mix(float3(1, 0.3, 0.03), float3(1, 0.92, 0.6), exp(-max(d, 0.0) * 70)) * exp(-max(d, 0.0) * 26) * c.a * p.z;
         c *= alive;
+        if (p.z == 0) return c;
         float fire = 0;
+        float drift = (noise(float2(at.x * 5, at.y * 4 + p.y * 6)) - 0.5) * 0.5;
         for (int k = 0; k < 8; k++) {
             float rise = float(k) / 8;
-            float2 from = at + float2((noise(float2(at.x * 5, at.y * 4 + p.y * 6)) - 0.5) * 0.5 * rise, rise * 0.6);
-            fire += icon.sample(smooth, from + 0.5, level(2)).a * exp(-abs(burnOrder(from) - p.x) * 20) * (1 - rise);
+            float2 from = at + float2(drift * rise, rise * 0.6);
+            float alpha = icon.sample(smooth, from + 0.5, level(2)).a;
+            // 透明的采样点不贡献火焰，略过多层噪声计算。
+            if (alpha > 0) fire += alpha * exp(-abs(burnOrder(from) - p.x) * 20) * (1 - rise);
         }
+        if (fire == 0) return c;
         // 按噪点侵蚀，火苗才会分叉、收尖
         float tongue = noise(float2(at.x * 9, at.y * 3.5 + p.y * 8)) * 0.7 + noise(float2(at.x * 19, at.y * 8 + p.y * 13)) * 0.3;
         fire = max(0.0, fire * 1.25 - tongue * 1.5) * p.z * 1.5 * smoothstep(1.0, 0.75, max(abs(uv.x), abs(uv.y)));

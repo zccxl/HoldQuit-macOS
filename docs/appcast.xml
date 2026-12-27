@@ -5,15 +5,15 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <title>HoldQuit</title>
         <sparkle:bundleIdentifier>com.holdquit.app</sparkle:bundleIdentifier>
         <item>
-            <title>2.7.1</title>
-            <pubDate>Sat, 26 Dec 2026 13:08:20 -0500</pubDate>
-            <sparkle:version>10</sparkle:version>
-            <sparkle:shortVersionString>2.7.1</sparkle:shortVersionString>
+            <title>2.7.2</title>
+            <pubDate>Sun, 27 Dec 2026 12:26:55 -0500</pubDate>
+            <sparkle:version>11</sparkle:version>
+            <sparkle:shortVersionString>2.7.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.1/HoldQuit-2.7.1.dmg" length="2377214" type="application/octet-stream" sparkle:edSignature="s3EQlnUZBT+afGRTQB5bLLr3r/RfXQvnU7BTdm2l930/3B0bZI8RxFsOcfSCX6u4JpyB7ZefZSA7g3u4UkZ/Dw=="></enclosure>
+            <enclosure url="https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.2/HoldQuit-2.7.2.dmg" length="2387968" type="application/octet-stream" sparkle:edSignature="wbTDi9ZTSu9UHD31UsAloXLFU2LWbSQQfz+c22iSpjrfpSMA6MHAHpy+3uAiJe/RWs7ipUjbxkMPOiuGK27WDQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 1AklJjhxOcYP2xPv5LLjFIJ8OThxcbWrElTD8d42p8qommdAHa8a4DOf+eCC08lFW8vdCa1ZqUDdyEa5GSgeDg==
+edSignature: 2XKw0vUWoWyRQJ5aUMZT/GeW6Gndq2UrE61wXxdHb09A8W0PyOf8MnwQ8tA81/+T+rJ63Ytk6zK8/US6SbeqAQ==
 length: 1123
 -->

@@ -23,6 +23,7 @@ final class EventTap: @unchecked Sendable {
     private var source: CFRunLoopSource?
     private var timer: CFRunLoopTimer?
     private var wasSecureInput = false
+    private var reportedStatus: Status = .stopped
 
     init(
         onEffect: @escaping @Sendable (HoldMachine.Effect) -> Void,
@@ -77,7 +78,10 @@ final class EventTap: @unchecked Sendable {
     /// 让监听达到应有的状态：该运行就确保它真的在运行，断了就重建。
     func ensure(running shouldRun: Bool) {
         perform { tap in
-            tap.onStatus(shouldRun ? tap.startIfNeeded() : tap.stop())
+            let status = shouldRun ? tap.startIfNeeded() : tap.stop()
+            guard status != tap.reportedStatus else { return }
+            tap.reportedStatus = status
+            tap.onStatus(status)
         }
     }
 

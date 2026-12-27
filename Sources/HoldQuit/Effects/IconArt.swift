@@ -1,8 +1,19 @@
 import AppKit
 import simd
 
-/// 从应用图标里取出动画要用的素材：图像、主色、碎片形状和粒子。
+/// 从应用图标里取出动画要用的主色、碎片形状和粒子。
 struct IconArt: Sendable {
+    /// 预乘透明度的 RGBA 只在准备素材和上传纹理时使用，图标缓存只保留分析结果和纹理。
+    struct Prepared: Sendable {
+        let pixels: [UInt8]
+        let art: IconArt
+
+        init(icon: CGImage, seed: String) {
+            pixels = IconArt.render(icon)
+            art = IconArt(pixels: pixels, seed: seed)
+        }
+    }
+
     struct Shard {
         let points: [SIMD2<Float>]
         /// 每条边所在位置图标的不透明度。不是方形的图标，空白处不画裂缝。
@@ -28,8 +39,6 @@ struct IconArt: Sendable {
 
     static let side = 256
 
-    /// 预乘透明度的 RGBA，图标内容铺满整个方形。
-    let pixels: [UInt8]
     /// 图标是不是圆角方形。圆形或异形图标的投影和柔光用圆的。
     let isSquare: Bool
     let palette: [SIMD3<Float>]
@@ -45,11 +54,9 @@ struct IconArt: Sendable {
         return image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
     }
 
-    init(icon: CGImage, seed: String) {
+    private init(pixels: [UInt8], seed: String) {
         let number = seed.utf8.reduce(UInt64(0xCBF2_9CE4_8422_2325)) { ($0 ^ UInt64($1)) &* 0x100_0000_01B3 }
         var dice = Dice(seed: number)
-        pixels = Self.render(icon)
-        let pixels = pixels
         isSquare = [SIMD2<Float>(0.13, 0.13), [0.87, 0.13], [0.13, 0.87], [0.87, 0.87]]
             .allSatisfy { Self.color(pixels, $0.x, $0.y).w > 0.5 }
         palette = Self.palette(pixels, &dice)
@@ -86,10 +93,15 @@ struct IconArt: Sendable {
         // 系统图标四周有留白，裁掉后动画的边缘才贴合。
         var minX = side, maxX = -1, minY = side, maxY = -1
         for y in 0..<side {
-            for x in 0..<side where first[(y * side + x) * 4 + 3] > 128 {
-                minX = min(minX, x); maxX = max(maxX, x)
-                minY = min(minY, y); maxY = max(maxY, y)
-            }
+            // 只查找每行两端的非透明像素，跳过图标内部。
+            let row = y * side * 4 + 3
+            guard let left = (0..<side).first(where: { first[row + $0 * 4] > 128 }) else { continue }
+            var right = side - 1
+            while right > left, first[row + right * 4] <= 128 { right -= 1 }
+            minX = min(minX, left)
+            maxX = max(maxX, right)
+            minY = min(minY, y)
+            maxY = y
         }
         guard maxX > minX, maxY > minY else { return first }
         let content = CGFloat(max(maxX - minX, maxY - minY) + 1)
@@ -205,7 +217,10 @@ struct IconArt: Sendable {
 
     private static func clip(_ points: [SIMD2<Float>], near a: SIMD2<Float>, awayFrom b: SIMD2<Float>) -> [SIMD2<Float>] {
         let middle = (a + b) / 2, normal = b - a
+        // 大多数分界线不会切到这块碎片，直接复用原来的顶点。
+        guard points.contains(where: { simd_dot($0 - middle, normal) > 0 }) else { return points }
         var kept: [SIMD2<Float>] = []
+        kept.reserveCapacity(points.count + 1)
         for (i, p) in points.enumerated() {
             let q = points[(i + 1) % points.count]
             let d = simd_dot(p - middle, normal), e = simd_dot(q - middle, normal)

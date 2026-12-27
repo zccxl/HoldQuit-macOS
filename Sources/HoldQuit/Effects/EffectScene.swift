@@ -255,20 +255,24 @@ struct EffectScene {
 
     /// 图标的碎片。`g` 是还没炸开时裂缝张开的程度，`b` 是炸开的进度。
     mutating func pieces(crack g: Float, shakes: Bool = false, burst b: Float, fade: Float) {
+        guard fade > 0 else { return }
         let e = 1 - pow(1 - b, 3.2)
+        var placed: [SIMD2<Float>] = []
         for s in art.shards {
             let shake = shakes ? sin(time * 46 + s.phase) * g * 0.008 : 0
             let offset =
                 s.center * (1 + g * 0.17) + SIMD2(shake, cos(time * 41 + s.phase) * shake)
                 + s.direction * s.speed * 1.3 * e + SIMD2(0, b * b * 0.35)
             let alpha = fade * edgeFade(offset)
+            guard alpha > 0 else { continue }
             let scale = (1 - 0.045 * g) * (1 + (s.zoom - 1) * e) * (1 - ramp(0.35, 1, b) * 0.75)
             let angle = s.spin * e + s.spin * 0.02 * g
             let flip = scale * cos(s.spin * e * 0.7)
             let axisX = SIMD2(cos(angle), sin(angle)), axisY = SIMD2(-sin(angle), cos(angle))
-            let placed = s.points.map { point -> SIMD2<Float> in
+            placed.removeAll(keepingCapacity: true)
+            for point in s.points {
                 let d = point - s.center
-                return (offset + axisX * d.x * flip + axisY * d.y * scale) * size
+                placed.append((offset + axisX * d.x * flip + axisY * d.y * scale) * size)
             }
             for i in 1..<(placed.count - 1) {
                 for k in [0, i, i + 1] {
