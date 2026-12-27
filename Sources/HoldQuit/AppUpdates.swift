@@ -18,8 +18,8 @@ final class AppUpdates {
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
     @ObservationIgnored private var observations = Set<AnyCancellable>()
 
-    func start() {
-        guard Bundle.main.bundleIdentifier == "com.holdquit.app", controller == nil else { return }
+    func start(afterPermissionPrompt proceed: @escaping @MainActor () -> Void) {
+        guard Bundle.main.bundleIdentifier == "com.holdquit.app", controller == nil else { return proceed() }
         let controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
         self.controller = controller
         controller.updater.publisher(for: \.canCheckForUpdates)
@@ -29,6 +29,16 @@ final class AppUpdates {
             .sink { [weak self] in self?.automatic = $0 }
             .store(in: &observations)
         available = true
+
+        // 只有未做过选择时才等 Sparkle 写入答复。明确拒绝也会写入 false。
+        guard canCheck, UserDefaults.standard.object(forKey: "SUEnableAutomaticChecks") == nil else {
+            return proceed()
+        }
+        controller.updater.publisher(for: \.automaticallyChecksForUpdates, options: [.new])
+            .first()
+            .receive(on: DispatchQueue.main)
+            .sink { _ in proceed() }
+            .store(in: &observations)
     }
 
     func check() {

@@ -17,10 +17,11 @@ HoldQuit · macOS 14+ · Apple 芯片 / Intel
 2. 本版本使用自签名证书，尚未经过 Apple 公证。如 macOS 提示无法验证开发者
    或无法检查应用，请先关闭提示。确认来源可信后，打开「系统设置 → 隐私与安全性」，
    向下滚动找到 HoldQuit，点「仍要打开」并确认。该例外只适用于 HoldQuit。
-3. 在「系统设置 → 隐私与安全性 → 辅助功能」中打开 HoldQuit，允许拦截 ⌘Q。
-4. 在菜单栏打开 HoldQuit 设置，可在「通用」中试按 ⌘Q 或切换语言。
-5. 打开「动画商店」预览社区动画，添加到自己的动画库。
-6. 以后可从菜单栏检查更新。在「设置 → 通用」中可开启自动检查。
+3. 首次打开时可选择是否自动检查更新，以后可在「设置 → 通用」中更改。
+   发现新版后，经你确认才会下载安装。也可以随时从菜单栏手动检查。
+4. 在「系统设置 → 隐私与安全性 → 辅助功能」中打开 HoldQuit，允许拦截 ⌘Q。
+5. 在菜单栏打开 HoldQuit 设置，可在「通用」中试按 ⌘Q 或切换语言。
+6. 打开「动画商店」预览社区动画，添加到自己的动画库。
 
 HoldQuit · macOS 14+ · Apple silicon / Intel
 
@@ -29,10 +30,12 @@ HoldQuit · macOS 14+ · Apple silicon / Intel
    verify the developer or check the app, dismiss the alert. After confirming
    the source, go to System Settings → Privacy & Security, scroll to HoldQuit,
    choose Open Anyway, and confirm. This exception applies only to HoldQuit.
-3. Enable HoldQuit in System Settings → Privacy & Security → Accessibility.
-4. Open Settings from the menu bar. Try ⌘Q in General and choose your language.
-5. Open Store to preview community effects and add them to your library.
-6. Check for updates from the menu bar. Enable automatic checks in Settings → General.
+3. On first launch, choose whether to check for updates automatically. Change this
+   in Settings → General or check manually from the menu bar. HoldQuit asks before
+   downloading and installing an update.
+4. Enable HoldQuit in System Settings → Privacy & Security → Accessibility.
+5. Open Settings from the menu bar. Try ⌘Q in General and choose your language.
+6. Open Store to preview community effects and add them to your library.
 TXT
 
 hdiutil create -quiet -volname "HoldQuit $VERSION" -srcfolder "$TMP/HoldQuit" -fs HFS+ -format UDZO "$TMP/new.dmg"

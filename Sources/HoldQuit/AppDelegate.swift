@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let state = AppState(settings: Settings())
     private var statusItem: StatusItemController!
     private var settingsWindow: NSWindow?
+    private var readyToShowSettings = false
+    private var settingsRequestedDuringLaunch = false
     private var pendingEffectID: String?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -28,14 +30,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             state.library.reload()
         }
         state.start()
-        state.updates.start()
         NotificationCenter.default.addObserver(self, selector: #selector(showPendingEffect),
             name: NSWindow.didEndSheetNotification, object: nil)
-        showPendingEffect()
 
-        if state.settings.isEnabled && !AppState.isTrusted {
-            AppState.requestPermission()
-            showSettings()
+        // 等更新选项确认后再显示设置和系统辅助功能授权，避免两个提示同时出现。
+        state.updates.start { [weak self] in
+            guard let self else { return }
+            let needsPermission = state.settings.isEnabled && !AppState.isTrusted
+            if needsPermission { AppState.requestPermission() }
+            readyToShowSettings = true
+            if needsPermission || settingsRequestedDuringLaunch { showSettings() }
         }
     }
 
@@ -47,14 +51,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         guard let id = urls.compactMap({ CommunityCatalog.effectID(from: $0, scheme: scheme) }).first else { return }
         pendingEffectID = id
-        showPendingEffect()
+        showSettings()
     }
 
     // Launch Services may deliver an open event before launch finishes or during editing.
     @objc private func showPendingEffect() {
-        guard statusItem != nil, let id = pendingEffectID else { return }
-        showSettings()
-        guard settingsWindow?.attachedSheet == nil else { return }
+        guard let id = pendingEffectID, let settingsWindow, settingsWindow.attachedSheet == nil else { return }
         pendingEffectID = nil
         state.community.selection = id
     }
@@ -69,6 +71,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showSettings() {
+        guard readyToShowSettings else {
+            settingsRequestedDuringLaunch = true
+            return
+        }
         if settingsWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(state: state)))
             window.title = tr("HoldQuit 设置", "HoldQuit Settings")
@@ -80,6 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
         settingsWindow?.makeKeyAndOrderFront(nil)
         settingsWindow?.orderFrontRegardless()
+        showPendingEffect()
     }
 
     /// 没有菜单栏图标以外的菜单，这里只为让 ⌘W 能关掉设置窗口。
