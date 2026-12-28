@@ -20,8 +20,12 @@ final class HUD {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
-        panel.level = .statusBar
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        // 全屏应用有独立的空间，跨桌面显示时也要允许加入其他应用的全屏空间。
+        panel.isFloatingPanel = true
+        panel.level = .popUpMenu
+        panel.collectionBehavior = [
+            .canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .transient, .ignoresCycle,
+        ]
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
@@ -142,8 +146,8 @@ final class HUD {
     private func present(for app: NSRunningApplication) {
         guard let screen = (FrontWindow.screen(app.processIdentifier) ?? NSScreen.main)?.frame else { return }
         let side = min(view.iconSize * view.style.reach * 2, screen.width, screen.height).rounded(.down)
-        // 显示着搬到另一块屏幕，位置偶尔会错，先收起再放过去。
-        if panel.isVisible, !screen.contains(panel.frame) { panel.orderOut(nil) }
+        // 上一次的提示还在其他显示器或空间时，先收起再重新定位。
+        if panel.isVisible, !panel.isOnActiveSpace || !screen.contains(panel.frame) { panel.orderOut(nil) }
         panel.setFrame(
             NSRect(
                 x: (screen.midX - side / 2).rounded(), y: (screen.midY - side / 2).rounded(), width: side, height: side),

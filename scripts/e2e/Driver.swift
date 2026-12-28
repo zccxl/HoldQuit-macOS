@@ -31,7 +31,7 @@ func hold(_ seconds: Double, releaseCommandAt: Double? = nil, during: [(Double, 
         exit(2)
     }
     post(command, true, cmd: true); post(F20, true, cmd: true)
-    noise()
+    if mode != "--fullscreen" { noise() }
     let start = Date(); var pending = during, cmd = true, nextRepeat = 0.225
     while -start.timeIntervalSinceNow < seconds {
         let t = -start.timeIntervalSinceNow
@@ -127,7 +127,57 @@ func testScreens() {
         f.app.forceTerminate(); pause(0.3)
     }
 }
+// 只检查当前空间的窗口，按从前到后的顺序验证提示盖在全屏窗口上。
+func testFullScreen(_ index: Int) {
+    let screen = NSScreen.screens[index]
+    let target = launch(["--screen", "\(index)", "--fullscreen"])
+    let ready = URL(filePath: target.marker + ".fullscreen")
+    defer {
+        target.app.forceTerminate()
+        try? FileManager.default.removeItem(at: ready)
+        pause(0.8)
+    }
+    let limit = Date().addingTimeInterval(6)
+    while !FileManager.default.fileExists(atPath: ready.path), Date() < limit { pause(0.05) }
+    guard let value = try? String(contentsOf: ready, encoding: .utf8), let number = Int(value) else {
+        check("测试窗口进入原生全屏", false)
+        return
+    }
+    guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
+        check("读取测试屏幕编号", false)
+        return
+    }
+    let frame = CGDisplayBounds(id)
+    func checkHUD(_ phase: String) {
+        let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[CFString: Any]] ?? []
+        let name = "\(screen.localizedName) 全屏\(phase)"
+        guard let front = windows.firstIndex(where: {
+            $0[kCGWindowOwnerPID] as? pid_t == target.app.processIdentifier && $0[kCGWindowNumber] as? Int == number
+        }), let bounds = windows[front][kCGWindowBounds] as? NSDictionary,
+            let window = CGRect(dictionaryRepresentation: bounds), display(window) == id
+        else {
+            check(name + "：目标窗口在指定屏幕", false)
+            return
+        }
+        let visible = windows[..<front].contains { item in
+            guard item[kCGWindowOwnerPID] as? pid_t == hudOwner, (item[kCGWindowAlpha] as? Double ?? 0) > 0,
+                (item[kCGWindowLayer] as? Int ?? 0) >= NSWindow.Level.statusBar.rawValue,
+                let bounds = item[kCGWindowBounds] as? NSDictionary, let rect = CGRect(dictionaryRepresentation: bounds)
+            else { return false }
+            return rect.height > 40 && abs(rect.midX - frame.midX) <= 1 && abs(rect.midY - frame.midY) <= 1
+        }
+        check(name + "：动画在全屏窗口上方且居中", visible && isFront(target.app))
+    }
+    expectFront(target.app)
+    hold(0.18, during: [(0.12, { checkHUD("按住") })])
+    pause(0.2)
+    checkHUD("提前松开")
+}
+
 switch mode {
+case "--fullscreen":
+    for index in NSScreen.screens.indices { testFullScreen(index) }
+    exit(failures == 0 ? 0 : 1)
 case "--screens":
     for _ in 0..<4 {
         testScreens()

@@ -4,7 +4,7 @@
 
 **Hold ⌘Q to quit. Release early to cancel.** HoldQuit is a free macOS menu bar app that prevents accidental Command+Q quits. While you hold the shortcut, the frontmost app’s icon animates at the center of its display. Once the timer fills, HoldQuit requests a normal quit so the app can still ask you to save your work.
 
-**[Download HoldQuit 2.7.3 · Universal DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.3/HoldQuit-2.7.3.dmg)** · [Web editor](https://zccxl.github.io/HoldQuit-macOS/editor/) · [Community Store](https://zccxl.github.io/HoldQuit-macOS/#store) · [Try 22 built-in effects](https://zccxl.github.io/HoldQuit-macOS/#effects) · [Watch the 22-second demo](https://zccxl.github.io/HoldQuit-macOS/media/holdquit.mp4) · [All releases](https://github.com/zccxl/HoldQuit-macOS/releases)
+**[Download HoldQuit 2.7.4 · Universal DMG](https://github.com/zccxl/HoldQuit-macOS/releases/download/v2.7.4/HoldQuit-2.7.4.dmg)** · [Web editor](https://zccxl.github.io/HoldQuit-macOS/editor/) · [Community Store](https://zccxl.github.io/HoldQuit-macOS/#store) · [Try 22 built-in effects](https://zccxl.github.io/HoldQuit-macOS/#effects) · [Watch the 22-second demo](https://zccxl.github.io/HoldQuit-macOS/media/holdquit.mp4) · [All releases](https://github.com/zccxl/HoldQuit-macOS/releases)
 
 ![Orbit, Ember, Lock-on and Pixel playing through the hold and finish phases](docs/images/effects.gif)
 
@@ -14,7 +14,7 @@
 
 Requires macOS 14 or later on Apple silicon or Intel. The interface follows your system language. Choose System, English or Simplified Chinese under **General → Language**.
 
-1. Open `HoldQuit-2.7.3.dmg`, drag HoldQuit to Applications, and launch it from there.
+1. Open `HoldQuit-2.7.4.dmg`, drag HoldQuit to Applications, and launch it from there.
 2. This build is self-signed and has not been notarized by Apple. If macOS cannot verify the developer or check the app, dismiss the alert. Once you have confirmed the download came from this project, scroll down in **System Settings → Privacy & Security**, find HoldQuit, choose **Open Anyway**, and confirm. The exception applies only to HoldQuit. [Apple’s instructions](https://support.apple.com/en-us/102445)
 3. Choose whether to check for updates automatically. HoldQuit skips this prompt if you already made a choice in an earlier version.
 4. Open **System Settings → Privacy & Security → Accessibility** and enable HoldQuit so it can intercept ⌘Q.
@@ -27,7 +27,7 @@ Requires macOS 14 or later on Apple silicon or Intel. The interface follows your
 
 Switching apps, pressing another key, or changing the keyboard mapping for Q cancels a hold. With Reduce Motion enabled, HoldQuit uses a static icon, a progress bar, and a fade.
 
-Upgrading from 2.6 or earlier? Install 2.7.3 once from the DMG. From 2.7 onward, use **Check for Updates** in the menu bar or **Settings → General**. You can turn automatic checks on or off in **General**. When an update is available, HoldQuit asks before downloading and installing it. Sparkle verifies the signed feed on GitHub Pages and checks the download from GitHub Releases before extraction.
+Upgrading from 2.6 or earlier? Install 2.7.4 once from the DMG. From 2.7 onward, use **Check for Updates** in the menu bar or **Settings → General**. You can turn automatic checks on or off in **General**. When an update is available, HoldQuit asks before downloading and installing it. Sparkle verifies the signed feed on GitHub Pages and checks the download from GitHub Releases before extraction.
 
 ## Community Store
 
