@@ -46,7 +46,8 @@ final class EffectLibrary {
     private func publish(_ update: EffectStore.Update) {
         guard update.revision > revision else { return }
         revision = update.revision
-        catalog = update.catalog
+        // 内容没变时不通知界面。每次激活设置窗口都会重新载入，省去整页动画卡片的重算。
+        if catalog != update.catalog { catalog = update.catalog }
     }
 
     func save(_ effect: EffectManifest, replacing original: EffectCatalog.Source?) async throws {

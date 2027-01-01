@@ -11,11 +11,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsRequestedDuringLaunch = false
     private var pendingEffectID: String?
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
+    /// AppKit 在 didFinishLaunching 之前还有不少准备工作。先开始拦截，界面留到后面创建。
+    func applicationWillFinishLaunching(_ notification: Notification) {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         LogFile.shared.cleanUp()
         LogFile.shared.write("HoldQuit \(version) 启动")
+        state.startProtection()
+    }
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
         if TestHooks.usesDarkAppearance { NSApp.appearance = NSAppearance(named: .darkAqua) }
         #endif
@@ -29,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settingsWindow?.title = tr("HoldQuit 设置", "HoldQuit Settings")
             state.library.reload()
         }
-        state.start()
+        state.startEffects()
         NotificationCenter.default.addObserver(self, selector: #selector(showPendingEffect),
             name: NSWindow.didEndSheetNotification, object: nil)
 

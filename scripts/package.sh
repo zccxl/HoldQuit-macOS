@@ -38,7 +38,9 @@ HoldQuit · macOS 14+ · Apple silicon / Intel
 6. Open Store to preview community effects and add them to your library.
 TXT
 
-hdiutil create -quiet -volname "HoldQuit $VERSION" -srcfolder "$TMP/HoldQuit" -fs HFS+ -format UDZO "$TMP/new.dmg"
+# LZMA 需要 macOS 10.15，低于应用的最低系统。省去分区表并收紧 HFS+ 元数据，卷里不留空洞，分块压缩更有效。
+hdiutil create -quiet -volname "HoldQuit $VERSION" -srcfolder "$TMP/HoldQuit" -fs HFS+ \
+  -fsargs "-c c=8,a=8,e=8" -layout NONE -format ULMO "$TMP/new.dmg"
 hdiutil verify -quiet "$TMP/new.dmg"
 # 同一卷内完成替换，生成或校验失败时保留上一个镜像。
 mv -f "$TMP/new.dmg" "$DMG"

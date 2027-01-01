@@ -48,8 +48,8 @@ struct IconArt: Sendable {
     /// 图标缩成 12×12 的像素画，空白处没有。
     let blocks: [Block]
 
-    /// 只把不可变的位图交给后台任务，避免跨线程访问应用的 NSImage。
-    @MainActor static func bitmap(_ image: NSImage) -> CGImage? {
+    /// 在持有图像的线程上完成转换，跨任务只传递不可变的 CGImage。
+    static func bitmap(_ image: NSImage) -> CGImage? {
         var rect = NSRect(x: 0, y: 0, width: side, height: side)
         return image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
     }
@@ -87,67 +87,74 @@ struct IconArt: Sendable {
     // MARK: 图像
 
     private static func render(_ icon: CGImage) -> [UInt8] {
-        let whole = NSRect(x: 0, y: 0, width: side, height: side)
-        let first = draw(icon, in: whole)
-
-        // 系统图标四周有留白，裁掉后动画的边缘才贴合。
-        var minX = side, maxX = -1, minY = side, maxY = -1
-        for y in 0..<side {
-            // 只查找每行两端的非透明像素，跳过图标内部。
-            let row = y * side * 4 + 3
-            guard let left = (0..<side).first(where: { first[row + $0 * 4] > 128 }) else { continue }
-            var right = side - 1
-            while right > left, first[row + right * 4] <= 128 { right -= 1 }
-            minX = min(minX, left)
-            maxX = max(maxX, right)
-            minY = min(minY, y)
-            maxY = y
-        }
-        guard maxX > minX, maxY > minY else { return first }
-        let content = CGFloat(max(maxX - minX, maxY - minY) + 1)
-        let scale = CGFloat(side - 2) / content
-        let midX = CGFloat(minX + maxX + 1) / 2, midY = CGFloat(side) - CGFloat(minY + maxY + 1) / 2
-        return draw(
-            icon,
-            in: NSRect(
-                x: CGFloat(side) / 2 - midX * scale, y: CGFloat(side) / 2 - midY * scale,
-                width: CGFloat(side) * scale, height: CGFloat(side) * scale))
-    }
-
-    private static func draw(_ icon: CGImage, in rect: NSRect) -> [UInt8] {
+        let whole = CGRect(x: 0, y: 0, width: side, height: side)
         var bytes = [UInt8](repeating: 0, count: side * side * 4)
         bytes.withUnsafeMutableBytes { buffer in
-            guard
-                let context = CGContext(
-                    data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
-                    bytesPerRow: side * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                bytesPerRow: side * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
             else { return }
             context.interpolationQuality = .high
+            context.draw(icon, in: whole)
+
+            // 测出系统图标的留白后，直接在同一块位图上从原图重画。
+            guard let rect = drawRect(UnsafeRawBufferPointer(buffer)), rect != whole else { return }
+            context.clear(whole)
             context.draw(icon, in: rect)
         }
         return bytes
     }
 
-    private static func color(_ pixels: [UInt8], _ u: Float, _ v: Float) -> SIMD4<Float> {
+    private static func drawRect(_ bytes: UnsafeRawBufferPointer) -> CGRect? {
+        var minX = side, maxX = -1, minY = side, maxY = -1
+        for y in 0..<side {
+            let row = y * side * 4 + 3
+            guard let left = (0..<side).first(where: { bytes[row + $0 * 4] > 128 }) else { continue }
+            var right = side - 1
+            while right > left, bytes[row + right * 4] <= 128 { right -= 1 }
+            minX = min(minX, left)
+            maxX = max(maxX, right)
+            minY = min(minY, y)
+            maxY = y
+        }
+        guard maxX > minX, maxY > minY else { return nil }
+        let content = CGFloat(max(maxX - minX, maxY - minY) + 1)
+        let scale = CGFloat(side - 2) / content
+        let midX = CGFloat(minX + maxX + 1) / 2, midY = CGFloat(side) - CGFloat(minY + maxY + 1) / 2
+        return CGRect(
+            x: CGFloat(side) / 2 - midX * scale, y: CGFloat(side) / 2 - midY * scale,
+            width: CGFloat(side) * scale, height: CGFloat(side) * scale)
+    }
+
+    private static func offset(_ u: Float, _ v: Float) -> Int {
         let x = min(side - 1, Int(u * Float(side))), y = min(side - 1, Int(v * Float(side)))
-        let i = (y * side + x) * 4
-        return SIMD4(Float(pixels[i]), Float(pixels[i + 1]), Float(pixels[i + 2]), Float(pixels[i + 3])) / 255
+        return (y * side + x) * 4
+    }
+
+    private static func color(_ pixels: [UInt8], _ u: Float, _ v: Float) -> SIMD4<Float> {
+        color(pixels, at: offset(u, v))
+    }
+
+    private static func color(_ pixels: [UInt8], at i: Int) -> SIMD4<Float> {
+        SIMD4(Float(pixels[i]), Float(pixels[i + 1]), Float(pixels[i + 2]), Float(pixels[i + 3])) / 255
     }
 
     // MARK: 主色
 
     /// 越鲜艳的颜色权重越高，再提亮到适合发光。
     private static func palette(_ pixels: [UInt8], _ dice: inout Dice) -> [SIMD3<Float>] {
-        var bins: [SIMD3<Int32>: SIMD4<Float>] = [:]
+        // 每个通道分 8 档，直接用 RGB 的高三位寻址，避免逐个样本查哈希表。
+        var bins = [SIMD4<Float>](repeating: .zero, count: 8 * 8 * 8)
         for _ in 0..<2600 {
-            let c = color(pixels, dice.next(), dice.next())
-            guard c.w > 0.78 else { continue }
+            let i = offset(dice.next(), dice.next())
+            guard pixels[i + 3] > UInt8(0.78 * 255) else { continue }
+            let c = color(pixels, at: i)
             let weight = 0.05 + max(c.x, c.y, c.z) - min(c.x, c.y, c.z)
-            let key = SIMD3<Int32>(Int32(c.x * 7.99), Int32(c.y * 7.99), Int32(c.z * 7.99))
-            bins[key, default: .zero] += SIMD4(c.x * weight, c.y * weight, c.z * weight, weight)
+            let key = Int(pixels[i] >> 5) * 64 + Int(pixels[i + 1] >> 5) * 8 + Int(pixels[i + 2] >> 5)
+            bins[key] += SIMD4(c.x * weight, c.y * weight, c.z * weight, weight)
         }
-        let colors = bins.values
+        let colors = bins.filter { $0.w > 0 }
             .sorted { ($0.w, $0.x, $0.y) > ($1.w, $1.x, $1.y) }
             .prefix(6)
             .map { SIMD3($0.x, $0.y, $0.z) / $0.w }
@@ -162,24 +169,36 @@ struct IconArt: Sendable {
 
     // MARK: 像素画
 
-    private static func blocks(_ pixels: [UInt8]) -> [Block] {
-        let count = 12
-        return (0..<count * count).compactMap { i in
-            let corner = SIMD2(Float(i % count), Float(i / count)) / Float(count)
-            var sum = SIMD4<Float>.zero
-            for k in 0..<64 {
-                let inner = (SIMD2(Float(k % 8), Float(k / 8)) + 0.5) / 8 / Float(count)
-                sum += color(pixels, corner.x + inner.x, corner.y + inner.y)
-            }
-            guard sum.w > 32 else { return nil }
-            return Block(start: corner + 0.5 / Float(count) - 0.5, color: SIMD3(sum.x, sum.y, sum.z) / sum.w)
+    // 每格沿两个方向各采 8 个点，所有图标都用同一组坐标。
+    private static let blockSamples = (0..<12).map { cell in
+        (0..<8).map { sample in
+            let position = Float(cell) / 12 + (Float(sample) + 0.5) / 8 / 12
+            return Int(position * Float(side))
         }
+    }
+
+    private static func blocks(_ pixels: [UInt8]) -> [Block] {
+        let count = blockSamples.count
+        var blocks: [Block] = []
+        blocks.reserveCapacity(count * count)
+        for i in 0..<count * count {
+            let x = i % count, y = i / count
+            var sum = SIMD4<Float>.zero
+            for row in blockSamples[y] {
+                for column in blockSamples[x] {
+                    sum += color(pixels, at: (row * side + column) * 4)
+                }
+            }
+            guard sum.w > 32 else { continue }
+            let corner = SIMD2(Float(x), Float(y)) / Float(count)
+            blocks.append(Block(start: corner + 0.5 / Float(count) - 0.5, color: SIMD3(sum.x, sum.y, sum.z) / sum.w))
+        }
+        return blocks
     }
 
     // MARK: 碎片
 
-    /// 从圆角方形开始，用随机点切成 Voronoi 碎片，越靠近中心越碎。
-    private static func shards(_ pixels: [UInt8], _ dice: inout Dice) -> [Shard] {
+    private static let outline: [SIMD2<Float>] = {
         let corner: Float = 0.23
         var outline: [SIMD2<Float>] = []
         for (k, sign) in [SIMD2<Float>(1, 1), [-1, 1], [-1, -1], [1, -1]].enumerated() {
@@ -188,15 +207,23 @@ struct IconArt: Sendable {
                 outline.append(sign * (0.5 - corner) + SIMD2(cos(a), sin(a)) * corner)
             }
         }
+        return outline
+    }()
+
+    /// 从圆角方形开始，用随机点切成 Voronoi 碎片，越靠近中心越碎。
+    private static func shards(_ pixels: [UInt8], _ dice: inout Dice) -> [Shard] {
         let sites = (0..<46).map { _ -> SIMD2<Float> in
             let a = dice.next() * 2 * .pi, r = pow(dice.next(), 0.62) * 0.78
             return [cos(a) * r, sin(a) * r]
         }
         var result: [Shard] = []
+        result.reserveCapacity(sites.count)
+        var clipped: [SIMD2<Float>] = []
         for (i, site) in sites.enumerated() {
             var points = outline
-            for (j, other) in sites.enumerated() where i != j && !points.isEmpty {
-                points = clip(points, near: site, awayFrom: other)
+            for (j, other) in sites.enumerated() where i != j {
+                clip(&points, near: site, awayFrom: other, into: &clipped)
+                if points.isEmpty { break }
             }
             guard points.count > 2 else { continue }
             let center = points.reduce(.zero, +) / Float(points.count)
@@ -215,19 +242,25 @@ struct IconArt: Sendable {
         return result
     }
 
-    private static func clip(_ points: [SIMD2<Float>], near a: SIMD2<Float>, awayFrom b: SIMD2<Float>) -> [SIMD2<Float>] {
+    private static func clip(
+        _ points: inout [SIMD2<Float>], near a: SIMD2<Float>, awayFrom b: SIMD2<Float>, into kept: inout [SIMD2<Float>]
+    ) {
         let middle = (a + b) / 2, normal = b - a
         // 大多数分界线不会切到这块碎片，直接复用原来的顶点。
-        guard points.contains(where: { simd_dot($0 - middle, normal) > 0 }) else { return points }
-        var kept: [SIMD2<Float>] = []
+        guard points.contains(where: { simd_dot($0 - middle, normal) > 0 }) else { return }
+        // 沿边走一圈，下一条边复用上一个端点到分界线的距离。
+        kept.removeAll(keepingCapacity: true)
         kept.reserveCapacity(points.count + 1)
-        for (i, p) in points.enumerated() {
-            let q = points[(i + 1) % points.count]
-            let d = simd_dot(p - middle, normal), e = simd_dot(q - middle, normal)
+        var p = points[0], d = simd_dot(p - middle, normal)
+        for i in 1...points.count {
+            let q = points[i == points.count ? 0 : i]
+            let e = simd_dot(q - middle, normal)
             if d <= 0 { kept.append(p) }
             if d * e < 0 { kept.append(p + (q - p) * (d / (d - e))) }
+            p = q
+            d = e
         }
-        return kept
+        swap(&points, &kept)
     }
 }
 

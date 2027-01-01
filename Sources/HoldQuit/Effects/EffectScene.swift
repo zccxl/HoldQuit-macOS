@@ -25,6 +25,7 @@ struct EffectScene {
         shadow: Float = 0
     ) -> EffectFrame {
         var scene = EffectScene(art: art, size: size, time: time, reach: reach, shown: 1 - ramp(0, 0.12, shadow))
+        scene.frame.under.reserveCapacity(shadow > 0 ? 3 : 2)
         scene.addShadow(shadow, scale: 1)
         let (hold, burst): (Float, Float?) =
             switch moment {
@@ -84,7 +85,7 @@ struct EffectScene {
             frame.under.append(icon(scale: 0.95, alpha: a, whiten: 1))
         }
 
-        pieces(crack: g, shakes: burst == nil, burst: b, fade: fade)
+        pieces(crack: g, shakes: burst == nil, burst: b, fade: fade, extraQuads: burst == nil ? 0 : art.particles.count + 6)
 
         guard burst != nil else { return }
         for q in art.particles {
@@ -113,22 +114,26 @@ struct EffectScene {
         frame.under.append(spotlight(burst == nil ? ramp(0, 0.3, p) : 1 - ramp(0.4, 1, b)))
         frame.under.append(glow(size * (1.25 - 0.3 * suck), main, 0.5 * p * (1 - suck)))
 
-        // 这组光轨全用加法混合。圆弧和光点各提交一批，普通透明图层的顺序保持不变。
-        var lights: [EffectQuad] = []
-        lights.reserveCapacity(art.trails.count * 2)
-        for t in art.trails {
-            let radius = max(0.6, t.radius * size * (1.25 - 0.25 * p) * (1 - suck * 0.96))
-            let alpha = ramp(0.05, 0.6, p) * (1 - suck * 0.4) * fade
-            let base = t.angle + t.speed * (p * 2.6 + suck * 4) + time * 0.6
-            let width = t.width * unit, half = radius + width
-            frame.over.append(
-                quad(
-                    3, half: [half, half], angle: base, t.color, alpha, p: [radius, width / 2, t.length, 0], additive: true))
-            let head = SIMD2(cos(base + t.length), sin(base + t.length)) * radius
-            lights.append(dot(width / 2, t.color, alpha, at: head))
-            lights.append(glow(width * 3.2, Self.white, alpha * 0.8, at: head))
+        // 这组光轨全用加法混合。先画所有圆弧，再按端点位置生成光点。
+        let alpha = ramp(0.05, 0.6, p) * (1 - suck * 0.4) * fade
+        if alpha > 0 {
+            frame.over.reserveCapacity(art.trails.count * 3 + 4 + (b > 0.3 ? 75 : 0))
+            var heads: [SIMD2<Float>] = []
+            heads.reserveCapacity(art.trails.count)
+            for t in art.trails {
+                let radius = max(0.6, t.radius * size * (1.25 - 0.25 * p) * (1 - suck * 0.96))
+                let base = t.angle + t.speed * (p * 2.6 + suck * 4) + time * 0.6
+                let width = t.width * unit, half = radius + width
+                frame.over.append(
+                    quad(3, half: [half, half], angle: base, t.color, alpha, p: [radius, width / 2, t.length, 0], additive: true))
+                heads.append(SIMD2(cos(base + t.length), sin(base + t.length)) * radius)
+            }
+            for (t, head) in zip(art.trails, heads) {
+                let width = t.width * unit
+                frame.over.append(dot(width / 2, t.color, alpha, at: head))
+                frame.over.append(glow(width * 3.2, Self.white, alpha * 0.8, at: head))
+            }
         }
-        frame.over.append(contentsOf: lights)
 
         let scale = (1 - 0.3 * p * p) * (1 - suck)
         if scale > 0.02 {
@@ -193,7 +198,9 @@ struct EffectScene {
         for angle in [Float(0), .pi / 2] {
             frame.over.append(glow(size * (0.5 + 0.8 * q), Self.white, f, squash: 0.022, angle: angle))
         }
-        for k in art.particles.prefix(46) {
+        let sparks = art.particles.prefix(46)
+        frame.over.reserveCapacity(frame.over.count + sparks.count)
+        for k in sparks {
             let distance = size * (0.06 + k.speed * 0.62 * (1 - pow(1 - q, 2)))
             let side = (k.width * 1.5 * (1 - q) + 0.3) * unit
             frame.over.append(
@@ -216,7 +223,7 @@ struct EffectScene {
     ) -> EffectQuad {
         EffectQuad(
             center: center, axisX: SIMD2(cos(angle), sin(angle)) * half.x, axisY: SIMD2(-sin(angle), cos(angle)) * half.y,
-            color: SIMD4(color, max(0, alpha)), p: p, q: q, kind: kind, additive: additive ? 1 : 0)
+            kind: kind, additive: additive ? 1 : 0, color: SIMD4(color, max(0, alpha)), p: p, q: q)
     }
 
     func glow(
@@ -247,17 +254,23 @@ struct EffectScene {
         from a: SIMD2<Float>, to b: SIMD2<Float>, width: Float, _ color: SIMD3<Float>, _ alpha: Float,
         additive: Bool = false
     ) -> EffectQuad {
-        let d = b - a, half = simd_length(d) / 2
-        return quad(
-            4, half: [half + width / 2 + 1, width / 2 + 1], angle: atan2(d.y, d.x), color, alpha, at: (a + b) / 2,
-            p: [half, width / 2, 0, 0], additive: additive)
+        let d = b - a, length = simd_length(d), half = length / 2
+        // 直接从端点得到切向和法向。刚出现、尚未拉长的火花仍是圆点。
+        let way = length > 0 ? d / length : SIMD2<Float>(1, 0)
+        return EffectQuad(
+            center: (a + b) / 2, axisX: way * (half + width / 2 + 1), axisY: SIMD2(-way.y, way.x) * (width / 2 + 1),
+            kind: 4, additive: additive ? 1 : 0, color: SIMD4(color, max(0, alpha)), p: [half, width / 2, 0, 0])
     }
 
     /// 图标的碎片。`g` 是还没炸开时裂缝张开的程度，`b` 是炸开的进度。
-    mutating func pieces(crack g: Float, shakes: Bool = false, burst b: Float, fade: Float) {
+    mutating func pieces(crack g: Float, shakes: Bool = false, burst b: Float, fade: Float, extraQuads: Int = 0) {
         guard fade > 0 else { return }
         let e = 1 - pow(1 - b, 3.2)
-        var placed: [SIMD2<Float>] = []
+        let drawEdges = g > 0.01, light = ramp(0, 0.45, g)
+        // n 个顶点围成 n − 2 个三角形，每条边至多绘制一条裂缝。
+        let points = art.shards.reduce(0) { $0 + $1.points.count }
+        frame.triangles.reserveCapacity(3 * (points - 2 * art.shards.count))
+        if drawEdges { frame.over.reserveCapacity(frame.over.count + points + extraQuads) }
         for s in art.shards {
             let shake = shakes ? sin(time * 46 + s.phase) * g * 0.008 : 0
             let offset =
@@ -269,21 +282,27 @@ struct EffectScene {
             let angle = s.spin * e + s.spin * 0.02 * g
             let flip = scale * cos(s.spin * e * 0.7)
             let axisX = SIMD2(cos(angle), sin(angle)), axisY = SIMD2(-sin(angle), cos(angle))
-            placed.removeAll(keepingCapacity: true)
-            for point in s.points {
-                let d = point - s.center
-                placed.append((offset + axisX * d.x * flip + axisY * d.y * scale) * size)
+            // 按多边形边界走一圈，三角扇和裂缝共用相邻的变换结果。
+            func vertex(_ i: Int) -> EffectVertex {
+                let point = s.points[i], d = point - s.center
+                let position = (offset + axisX * d.x * flip + axisY * d.y * scale) * size
+                return EffectVertex(position: position, uv: point + 0.5, alpha: alpha)
             }
-            for i in 1..<(placed.count - 1) {
-                for k in [0, i, i + 1] {
-                    frame.triangles.append(EffectVertex(position: placed[k], uv: s.points[k] + 0.5, alpha: alpha))
+            let first = vertex(0)
+            var from = first
+            for i in s.points.indices {
+                let closing = i + 1 == s.points.count
+                let to = closing ? first : vertex(i + 1)
+                if i > 0, !closing {
+                    frame.triangles.append(first)
+                    frame.triangles.append(from)
+                    frame.triangles.append(to)
                 }
-            }
-            if g > 0.01 {
-                for i in placed.indices where s.edges[i] > 0.05 {
+                if drawEdges, s.edges[i] > 0.05 {
                     frame.over.append(
-                        line(from: placed[i], to: placed[(i + 1) % placed.count], width: 0.8 * unit, Self.white, alpha * 0.9 * ramp(0, 0.45, g) * s.edges[i]))
+                        line(from: from.position, to: to.position, width: 0.8 * unit, Self.white, alpha * 0.9 * light * s.edges[i]))
                 }
+                from = to
             }
         }
     }

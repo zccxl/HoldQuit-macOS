@@ -15,10 +15,12 @@ extension EffectScene {
         frame.under.append(glow(size * (0.9 + 0.4 * p), main, 0.45 * p * fade))
 
         guard burst != nil else {
+            let sparks = art.particles.prefix(40)
+            frame.over.reserveCapacity(1 + sparks.count + 2)
             let shake = SIMD2(sin(time * 61), cos(time * 53)) * g * 0.006 * size
             frame.over.append(icon(scale: 1 - 0.06 * g, alpha: 1, at: shake))
             // 光点沿刀的方向收拢
-            for k in art.particles.prefix(40) {
+            for k in sparks {
                 let flow = simd_fract(k.decay + time * (0.9 + k.speed * 0.5))
                 let along = (1 - flow) * (k.angle > 0 ? 1.3 : -1.3), across = k.start.y * 0.5 * (1 - flow)
                 let head = (direction(first) * along + normal(first) * across) * size
@@ -58,7 +60,9 @@ extension EffectScene {
         if late > 0 { frame.over.append(glow(size * 1.5, Self.white, 1 - ramp(0, 0.22, late))) }
 
         // 沿切口飞出的火花
-        for (i, k) in art.particles.prefix(110).enumerated() {
+        let sparks = art.particles.prefix(110)
+        frame.over.reserveCapacity(frame.over.count + (late > 0 ? sparks.count : sparks.count / 2))
+        for (i, k) in sparks.enumerated() {
             let isFirst = i % 2 == 0, age = isFirst ? b : late
             guard age > 0 else { continue }
             let e = 1 - pow(1 - age, 3), base = isFirst ? first : second
@@ -81,6 +85,7 @@ extension EffectScene {
         frame.under.append(glow(size * (1 + 0.5 * p), main, 0.5 * p * (1 - gone)))
 
         let fade = 1 - ramp(0.45, 0.95, b), blue = SIMD3<Float>(0.62, 0.8, 1)
+        frame.under.reserveCapacity(frame.under.count + art.particles.count)
         for k in art.particles {
             // 每颗星循环地从中心飞向边缘，越远越快。
             let flow = simd_fract(k.decay + time * 0.5 + (g * 0.9 + rush * 1.6) * (0.5 + k.speed * 0.4))
@@ -169,7 +174,9 @@ extension EffectScene {
         frame.over.append(glow(size * (1.5 + 0.4 * e), Self.white, 1 - ramp(0, 0.26, b)))
         frame.over.append(glow(size * (0.8 + 0.6 * e), tint, 1 - ramp(0.2, 0.8, b)))
         frame.over.append(ring(size * (0.4 + 1.4 * e), width: size * 0.05 * (1 - b), tint, 0.8 * (1 - b) * (1 - b)))
-        for k in art.particles.prefix(80) {
+        let sparks = art.particles.prefix(80)
+        frame.over.reserveCapacity(frame.over.count + sparks.count)
+        for k in sparks {
             let way = SIMD2(cos(k.angle), sin(k.angle)), head = (way * (0.2 + k.speed * 0.85 * e) + SIMD2(0, b * b * 0.35)) * size
             frame.over.append(
                 line(
@@ -193,7 +200,10 @@ extension EffectScene {
         frame.over.append(
             quad(11, half: extent * size, Self.white, 1, p: [amount, time, heat, size], q: [extent.x, extent.y, 0, 0]))
 
-        for k in art.particles.prefix(90) {
+        guard heat > 0 else { return }
+        let sparks = art.particles.prefix(90)
+        frame.over.reserveCapacity(frame.over.count + sparks.count * 2)
+        for k in sparks {
             let age = simd_fract(k.decay * 3 + time * (0.55 + k.speed * 0.25))
             let sway = sin(time * 5 + k.angle * 9) * 0.07 * age
             let place = SIMD2(k.start.x * 0.9 + sway, max(-0.45, level) + 0.1 - age * (0.6 + k.speed * 0.45))

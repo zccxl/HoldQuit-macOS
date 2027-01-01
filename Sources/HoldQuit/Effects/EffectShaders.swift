@@ -7,14 +7,21 @@ enum EffectShaders {
     using namespace metal;
 
     struct Quad {
-        float2 center, axisX, axisY, unused;
+        float2 center, axisX, axisY;
+        uint kind, additive;
         float4 color, p, q;
-        uint kind, additive, pad0, pad1;
     };
     struct Vertex { float2 position, uv; float alpha, pad; };
     struct Frame { float halfSide, pixel; };
 
-    struct QuadOut { float4 position [[position]]; float2 uv; uint id [[flat]]; };
+    // 每个实例的尺寸和材质只在顶点阶段读取，片元直接使用平坦插值的结果。
+    struct QuadOut {
+        float4 position [[position]];
+        float2 uv;
+        uint kind [[flat]], additive [[flat]];
+        float2 extent [[flat]];
+        float4 color [[flat]], p [[flat]], q [[flat]];
+    };
     struct TriangleOut { float4 position [[position]]; float2 uv; float alpha; };
 
     // 第二个输出只提供混合用的透明度：叠加发光时为 0，底下的颜色不被遮住。
@@ -30,7 +37,8 @@ enum EffectShaders {
         const float2 corners[4] = { {-1, -1}, {1, -1}, {-1, 1}, {1, 1} };
         const device Quad &q = quads[i];
         float2 uv = corners[v], at = q.center + uv.x * q.axisX + uv.y * q.axisY;
-        return { float4(at.x / frame.halfSide, -at.y / frame.halfSide, 0, 1), uv, i };
+        return { float4(at.x / frame.halfSide, -at.y / frame.halfSide, 0, 1), uv, q.kind, q.additive,
+                 float2(length(q.axisX), length(q.axisY)), q.color, q.p, q.q };
     }
 
     // 圆环和光轨只铺一条窄带，不铺整块方形，省下大量重复绘制。
@@ -41,9 +49,11 @@ enum EffectShaders {
         float span = q.kind == 2 ? 2 * M_PI_F : q.p.z, a = span * float(v / 2) / steps;
         float thick = q.p.y + frame.pixel;
         float r = v % 2 ? (q.p.x + thick) / cos(span / steps / 2) : max(0.0, q.p.x - thick);
-        float2 uv = float2(cos(a), sin(a)) * r / float2(length(q.axisX), length(q.axisY));
+        float2 extent = float2(length(q.axisX), length(q.axisY));
+        float2 uv = float2(cos(a), sin(a)) * r / extent;
         float2 at = q.center + uv.x * q.axisX + uv.y * q.axisY;
-        return { float4(at.x / frame.halfSide, -at.y / frame.halfSide, 0, 1), uv, i };
+        return { float4(at.x / frame.halfSide, -at.y / frame.halfSide, 0, 1), uv, q.kind, q.additive,
+                 extent, q.color, q.p, q.q };
     }
 
     static float edge(float distance, float pixel) { return saturate(0.5 - distance / pixel); }
@@ -109,9 +119,10 @@ enum EffectShaders {
         c.rgb += mix(float3(1, 0.3, 0.03), float3(1, 0.92, 0.6), exp(-max(d, 0.0) * 70)) * exp(-max(d, 0.0) * 26) * c.a * p.z;
         c *= alive;
         if (p.z == 0) return c;
-        float fire = 0;
+        // 第一层正是当前像素，沿用已经算过的燃烧次序。
+        float fire = icon.sample(smooth, at + 0.5, level(2)).a * exp(-abs(d) * 20);
         float drift = (noise(float2(at.x * 5, at.y * 4 + p.y * 6)) - 0.5) * 0.5;
-        for (int k = 0; k < 8; k++) {
+        for (int k = 1; k < 8; k++) {
             float rise = float(k) / 8;
             float2 from = at + float2(drift * rise, rise * 0.6);
             float alpha = icon.sample(smooth, from + 0.5, level(2)).a;
@@ -154,10 +165,11 @@ enum EffectShaders {
         float cover = 0;
         for (int k = 0; k < 16; k++) {
             float u = (float(k) + jitter) / 16;
-            float3 w = mix(float3(1), float3(1.45 - u, 1.0, 0.55 + u), min(1.0, p.x * 2)) * pow(1 - u, 1.8);
+            float weight = pow(1 - u, 1.8);
+            float3 w = mix(float3(1), float3(1.45 - u, 1.0, 0.55 + u), min(1.0, p.x * 2)) * weight;
             float4 c = icon.sample(smooth, at / (1 + p.x * u) + 0.5, level(lod));
-            sum += float4(c.rgb * w, c.a * pow(1 - u, 1.8));
-            cover += pow(1 - u, 1.8);
+            sum += float4(c.rgb * w, c.a * weight);
+            cover += weight;
             total += w;
         }
         return float4(sum.rgb / total, sum.a / cover) * float4(float3(1 + p.y), 1);
@@ -201,18 +213,10 @@ enum EffectShaders {
         return c.a > 0.5 ? float4(c.rgb / c.a, 1) : 0;
     }
 
-    fragment Pixel quadFragment(QuadOut in [[stage_in]], const device Quad *quads [[buffer(0)]],
-                                constant Frame &frame [[buffer(1)]], texture2d<float> icon [[texture(0)]]) {
-        const device Quad &q = quads[in.id];
-        float2 at = in.uv * float2(length(q.axisX), length(q.axisY));
-        float2 soft = fwidth(in.uv);
-        float r = length(in.uv), a = 0;
-        float4 out = 0;
-        bool textured = false;
-
+    fragment Pixel arcFragment(QuadOut q [[stage_in]], constant Frame &frame [[buffer(1)]]) {
+        float2 at = q.uv * q.extent;
+        float a = 0;
         switch (q.kind) {
-        case 0: a = r < 1 ? pow(1 - r, 2.4) : 0; break;                                  // 光晕
-        case 1: a = r < 1 ? 0.72 * pow(cos(r * M_PI_2_F), 2) : 0; break;                 // 压暗背景
         case 2: a = edge(abs(length(at) - q.p.x) - q.p.y, frame.pixel); break;           // 圆环
         case 3: {                                                                        // 光轨
             float turn = atan2(at.y, at.x);
@@ -222,6 +226,28 @@ enum EffectShaders {
                           * (f < 0.6 ? 0.45 * f / 0.6 : mix(0.45, 1.0, (f - 0.6) / 0.4));
             break;
         }
+        case 15: {                                                                       // 进度环
+            float turn = atan2(at.y, at.x);
+            if (turn < 0) turn += 2 * M_PI_F;
+            float d = abs(length(at) - q.p.x);
+            a = q.p.w > 0 ? pow(saturate(1 - d / q.p.y), 2.0) : edge(d - q.p.y, frame.pixel);
+            if (q.p.w > 0 && q.p.z < 6.2) a *= saturate(turn / 0.2);                    // 柔光的起点别切得太齐
+            float4 out = float4(mix(q.color.rgb, q.q.rgb, saturate(turn / q.p.z)) * a, a) * q.color.a;
+            return { out, float4(q.additive ? 0 : out.a) };
+        }
+        }
+        a *= q.color.a;
+        return { float4(q.color.rgb * a, a), float4(q.additive ? 0 : a) };
+    }
+
+    // 大面积的光晕和阴影走单独的管线，避免图标采样和多层噪声的寄存器开销。
+    fragment Pixel shapeFragment(QuadOut q [[stage_in]], constant Frame &frame [[buffer(1)]]) {
+        float2 at = q.uv * q.extent;
+        float2 soft = fwidth(q.uv);
+        float r = length(q.uv), a = 0;
+        switch (q.kind) {
+        case 0: a = r < 1 ? pow(1 - r, 2.4) : 0; break;                                  // 光晕
+        case 1: a = r < 1 ? 0.72 * pow(cos(r * M_PI_2_F), 2) : 0; break;                 // 压暗背景
         case 4: a = edge(length(float2(max(abs(at.x) - q.p.x, 0.0), at.y)) - q.p.y, frame.pixel); break;  // 线条
         case 5: a = edge(length(at) - q.p.x, frame.pixel); break;                        // 圆点
         case 6: a = 1; break;                                                            // 方块
@@ -231,37 +257,34 @@ enum EffectShaders {
             a = 1 - smoothstep(-q.p.z, q.p.z, s);
             break;
         }
-        case 8: out = icon.sample(smooth, in.uv * 0.5 + 0.5); textured = true; break;     // 图标
-        case 9: out = twirl(in.uv, q.p, frame.pixel, icon); textured = true; break;                    // 漩涡
-        case 10: out = television(in.uv, q.p, q.q, frame.pixel, icon); textured = true; break;         // 错位画面
-        case 11: out = burn(in.uv, q.p, q.q, frame.pixel, icon); textured = true; break;  // 燃烧
-        case 12: out = piece(in.uv, q.p, q.q, frame.pixel, icon); textured = true; break; // 切开的一块
-        case 13: {                                                                       // 闪电
-            float2 light = bolt(in.uv, at, q.p);
-            out = float4(mix(q.color.rgb, float3(1), light.y) * light.x, light.x); textured = true; break;
+        case 16: a = saturate((1 - abs(q.uv.x)) / soft.x) * saturate((1 - abs(q.uv.y)) / soft.y); break;  // 斜格
         }
-        case 14: out = warp(in.uv, in.position.xy, q.p, q.q, frame.pixel, icon); textured = true; break;  // 拉伸残影
-        case 15: {                                                                       // 进度环
-            float turn = atan2(at.y, at.x);
-            if (turn < 0) turn += 2 * M_PI_F;
-            float d = abs(length(at) - q.p.x);
-            a = q.p.w > 0 ? pow(saturate(1 - d / q.p.y), 2.0) : edge(d - q.p.y, frame.pixel);
-            if (q.p.w > 0 && q.p.z < 6.2) a *= saturate(turn / 0.2);                    // 柔光的起点别切得太齐
-            out = float4(mix(q.color.rgb, q.q.rgb, saturate(turn / q.p.z)) * a, a); textured = true; break;
+        a *= q.color.a;
+        if (a > 0 && (q.kind == 0 || q.kind == 1 || q.kind == 7)) a = saturate(a + dither(q.position.xy));
+        return { float4(q.color.rgb * a, a), float4(q.additive ? 0 : a) };
+    }
+
+    fragment Pixel effectFragment(QuadOut q [[stage_in]], constant Frame &frame [[buffer(1)]],
+                                  texture2d<float> icon [[texture(0)]]) {
+        float2 at = q.uv * q.extent;
+        float4 out = 0;
+        switch (q.kind) {
+        case 8: out = icon.sample(smooth, q.uv * 0.5 + 0.5); break;                             // 图标
+        case 9: out = twirl(q.uv, q.p, frame.pixel, icon); break;                               // 漩涡
+        case 10: out = television(q.uv, q.p, q.q, frame.pixel, icon); break;                    // 错位画面
+        case 11: out = burn(q.uv, q.p, q.q, frame.pixel, icon); break;                          // 燃烧
+        case 12: out = piece(q.uv, q.p, q.q, frame.pixel, icon); break;                         // 切开的一块
+        case 13: {                                                                              // 闪电
+            float2 light = bolt(q.uv, at, q.p);
+            out = float4(mix(q.color.rgb, float3(1), light.y) * light.x, light.x); break;
         }
-        case 16: a = saturate((1 - abs(in.uv.x)) / soft.x) * saturate((1 - abs(in.uv.y)) / soft.y); break;  // 斜格
-        case 17: out = liquid(in.uv, q.p, q.q.x, q.color.rgb, frame.pixel, icon); textured = true; break;   // 液面
-        case 18: out = fireball(in.uv, q.p); textured = true; break;                     // 火球
-        case 19: out = mosaic(in.uv, q.p, icon); textured = true; break;                 // 马赛克
+        case 14: out = warp(q.uv, q.position.xy, q.p, q.q, frame.pixel, icon); break;           // 拉伸残影
+        case 17: out = liquid(q.uv, q.p, q.q.x, q.color.rgb, frame.pixel, icon); break;         // 液面
+        case 18: out = fireball(q.uv, q.p); break;                                              // 火球
+        case 19: out = mosaic(q.uv, q.p, icon); break;                                          // 马赛克
         }
-        if (textured) {
-            out.rgb = mix(out.rgb, float3(out.a), q.q.w);
-            out *= q.color.a;
-        } else {
-            a *= q.color.a;
-            if (a > 0 && (q.kind == 0 || q.kind == 1 || q.kind == 7)) a = saturate(a + dither(in.position.xy));
-            out = float4(q.color.rgb * a, a);
-        }
+        out.rgb = mix(out.rgb, float3(out.a), q.q.w);
+        out *= q.color.a;
         return { out, float4(q.additive ? 0 : out.a) };
     }
 

@@ -43,8 +43,9 @@ extension EffectScene {
         if shadow > 0, !layers.contains(where: { $0.type == .preset }) {
             scene.addShadow(shadow, scale: 1)
         }
+        let layerFade = holding ? scene.shown : 1 - ramp(0.68, 1, progress)
         for layer in layers {
-            // 渲染器只提交一次三角形。主体之前的图层连同它们的光效一起放在碎片之下。
+            // 碎片在 under 和 over 之间绘制，主体之前的图层连同光效一起放在碎片之下。
             if layer.type == .preset || layer.type == .shatter {
                 scene.frame.under.append(contentsOf: scene.frame.over)
                 scene.frame.over.removeAll(keepingCapacity: true)
@@ -63,14 +64,13 @@ extension EffectScene {
                 continue
             }
 
+            let fade: Float = layer.type == .icon || layer.type == .shatter ? 1 : layerFade
+            guard fade > 0 else { continue }
             let start = scene.frame.over.count
             scene.draw(layer, progress: p, phaseTime: progress, color: tint ?? scene.main, holding: holding, speed: speed)
-            if layer.type != .icon, layer.type != .shatter {
-                let fade = holding ? scene.shown : 1 - ramp(0.68, 1, progress)
-                if fade < 1 {
-                    for index in start..<scene.frame.over.count {
-                        scene.frame.over[index].color.w *= fade
-                    }
+            if fade < 1 {
+                for index in start..<scene.frame.over.count {
+                    scene.frame.over[index].color.w *= fade
                 }
             }
         }
@@ -153,11 +153,13 @@ extension EffectScene {
                 frame.over.append(glow(size * 0.22, color, 0.94, at: end))
             }
         case .segments:
+            let litCount = Int(p * Float(count))
+            frame.over.reserveCapacity(frame.over.count + count + 2 * litCount)
             for i in 0..<count {
                 let v = Float(i) / Float(count)
                 let at = start + v * fullTurn
                 let dir = direction(at)
-                let lit = Float(i + 1) <= p * Float(count)
+                let lit = i < litCount
                 let length: Float = lit ? (0.145 + 0.086 * sin(5 * at + p * 10 * speed)) : 0.1
                 let a = dir * radius
                 let b = a + dir * (length * size)
@@ -179,6 +181,8 @@ extension EffectScene {
             }
         case .sparks:
             if holding {
+                guard p > 0 else { return }
+                frame.over.reserveCapacity(frame.over.count + count)
                 for k in art.particles.prefix(count) {
                     let age = simd_fract(k.decay + time * 1.8)
                     let point = direction(k.angle * 5) * size * (0.62 + age * 0.75)
@@ -190,6 +194,7 @@ extension EffectScene {
             guard fade > 0 else { return }
             let e = 1 - pow(1 - p, 3 * speed)
             let flash = 1 - ramp(0, 0.33, p)
+            frame.over.reserveCapacity(frame.over.count + 2 * count + (flash > 0 ? 1 : 0))
             if flash > 0 { frame.over.append(glow(size * (1.4 - p), color, 0.9 * flash)) }
             for (i, k) in art.particles.prefix(count).enumerated() {
                 let dir = direction(Float(i) * 2.4 + k.angle * 0.12)

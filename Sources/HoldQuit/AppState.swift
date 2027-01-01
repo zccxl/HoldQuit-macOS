@@ -20,7 +20,8 @@ enum Health {
 final class AppState {
     let settings: Settings
     let library: EffectLibrary
-    let community = CommunityStore()
+    /// 打开设置或商店链接时才读取目录。
+    @ObservationIgnored lazy var community = CommunityStore()
     let updates = AppUpdates()
     private(set) var health: Health = .needsPermission
     private(set) var practice: (held: TimeInterval, quits: Bool)?
@@ -31,6 +32,7 @@ final class AppState {
     @ObservationIgnored private var tapStatus: EventTap.Status = .stopped
     @ObservationIgnored private var healthTimer: Timer?
     @ObservationIgnored private var trusted = false
+    @ObservationIgnored private var preparesEffects = false
     @ObservationIgnored private var sleeping = false
     @ObservationIgnored private var sessionInactive = false
     @ObservationIgnored private var quitKeyCode: Int64?
@@ -51,7 +53,11 @@ final class AppState {
         settings.onChange = { [weak self] in self?.applySettings() }
     }
 
-    func start() {
+    /// 尽早调用。这里只做开始拦截必需的事，动画由 startEffects 准备。
+    func startProtection() {
+        // 首次查询权限要等系统服务答复，首次读取布局也慢，而且只能在主线程进行。两件事同时做。
+        if settings.isEnabled { DispatchQueue.global(qos: .userInteractive).async { _ = AXIsProcessTrusted() } }
+
         let workspace = NSWorkspace.shared.notificationCenter
         observe(workspace, NSWorkspace.didActivateApplicationNotification) { state in
             state.updateFront()
@@ -81,6 +87,12 @@ final class AppState {
         updateLayout()
         updateFront()
         applySettings()
+    }
+
+    /// 菜单栏图标创建之后调用。
+    func startEffects() {
+        preparesEffects = true
+        prepareFront()
         library.start()
     }
 
@@ -186,7 +198,7 @@ final class AppState {
     }
 
     private func prepareFront() {
-        guard health == .running, !sleeping, !sessionInactive,
+        guard preparesEffects, health == .running, !sleeping, !sessionInactive,
             let app = NSWorkspace.shared.frontmostApplication, !settings.isExcluded(app.bundleIdentifier)
         else {
             quitter.hud.prepare(for: nil)

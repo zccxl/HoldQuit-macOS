@@ -1,20 +1,24 @@
 import HoldQuitCore
 import AppKit
 
-/// 屏幕正中央的动画窗口。启动时就建好，按下 ⌘Q 时只需要显示。
+/// 屏幕正中央的动画窗口。首次预热时建好，按下 ⌘Q 时只需要显示。
 @MainActor
 final class HUD {
-    private let panel: NSPanel
-    let view = EffectView()
-    // 只保留最近使用的六个应用；进程退出时立即移除。
+    private var panel: NSPanel?
+    private(set) lazy var view = EffectView()
+    // 连续切换时最多缓存六个应用，停下来后只保留受保护的前台应用。
     private var icons: [(pid: pid_t, icon: EffectIcon)] = []
+    private var trimming: Task<Void, Never>?
+    private let iconLoader = IconLoader()
     private var preparing: Task<Void, Never>?
-    private var preparingPID: pid_t?
+    /// 包含已经预热好的目标，重复的应用激活和设置通知无需重排缓存或重设定时任务。
+    private var targetPID: pid_t?
     private var presentedPID: pid_t?
     private var previewing: Task<Void, Never>?
 
-    init() {
-        panel = NSPanel(
+    private func animationPanel() -> NSPanel {
+        if let panel { return panel }
+        let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
@@ -32,6 +36,8 @@ final class HUD {
         panel.animationBehavior = .none
         panel.contentView = view
         view.onIdle = { [weak self] in self?.didFinish() }
+        self.panel = panel
+        return panel
     }
 
     func apply(style: EffectManifest, size: HUDSize) {
@@ -39,39 +45,49 @@ final class HUD {
         view.iconSize = 150 * size.scale
     }
 
-    /// 只有前台且受保护的应用需要预热。位图分析和着色器初始化放到后台。
+    /// 只有前台且受保护的应用需要预热。取图标、位图分析和着色器初始化都放到后台。
     func prepare(for app: NSRunningApplication?) {
         let pid = app?.processIdentifier
-        if preparingPID == pid { return }
+        guard pid != targetPID else { return }
         preparing?.cancel()
         preparing = nil
-        preparingPID = nil
-        guard let app, let pid, cached(pid) == nil,
-            let image = app.icon ?? NSApp.applicationIconImage,
-            let bitmap = IconArt.bitmap(image) else { return }
-        let seed = app.bundleIdentifier ?? app.localizedName ?? ""
-        preparingPID = pid
-        preparing = Task.detached(priority: .userInitiated) { [weak self] in
+        targetPID = pid
+        trimLater(keeping: pid)
+        guard let app, let pid, cached(pid) == nil else { return }
+        preparing = Task(priority: .userInitiated) { [weak self, iconLoader] in
+            let icon = await iconLoader.prepare(for: app)
+            self?.store(icon, for: app)
+        }
+        _ = animationPanel()
+    }
+
+    private func trimLater(keeping pid: pid_t?) {
+        trimming?.cancel()
+        trimming = nil
+        guard icons.contains(where: { $0.pid != pid }) else { return }
+        trimming = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled else { return }
-            let prepared = IconArt.Prepared(icon: bitmap, seed: seed)
-            guard !Task.isCancelled else { return }
-            let icon = EffectIcon(prepared)
-            await self?.store(icon, for: app)
+            self?.icons.removeAll { $0.pid != pid }
+            self?.trimming = nil
         }
     }
 
     private func store(_ icon: sending EffectIcon?, for app: NSRunningApplication) {
         let pid = app.processIdentifier
-        guard !Task.isCancelled, preparingPID == pid else { return }
-        preparingPID = nil
+        guard !Task.isCancelled, targetPID == pid else { return }
         preparing = nil
-        guard !app.isTerminated, let icon else { return }
+        guard !app.isTerminated, let icon else {
+            targetPID = nil
+            return
+        }
         icons.append((pid, icon))
         if icons.count > 6 { icons.removeFirst() }
         if presentedPID == pid { view.supply(icon) }
     }
 
     private func cached(_ pid: pid_t) -> EffectIcon? {
+        if let last = icons.last, last.pid == pid { return last.icon }
         guard let index = icons.firstIndex(where: { $0.pid == pid }) else { return nil }
         let entry = icons.remove(at: index)
         icons.append(entry)
@@ -80,7 +96,7 @@ final class HUD {
 
     func forget(_ pid: pid_t) {
         icons.removeAll { $0.pid == pid }
-        if preparingPID == pid { prepare(for: nil) }
+        if targetPID == pid { prepare(for: nil) }
     }
 
     func begin(for app: NSRunningApplication, duration: TimeInterval, startedAt: Double) {
@@ -95,13 +111,13 @@ final class HUD {
 
     /// 按满了，播放最后那一下。
     func finish() {
-        guard panel.isVisible else { return }
+        guard panel?.isVisible == true else { return }
         view.burst()
     }
 
     /// 松早了，图标弹回原样，并说明怎么做。
     func bounceBack(_ message: String) {
-        guard panel.isVisible else { return }
+        guard panel?.isVisible == true else { return }
         view.bounceBack(message)
         announce(message)
     }
@@ -114,7 +130,7 @@ final class HUD {
 
     func dismiss() {
         previewing?.cancel()
-        view.reset()
+        if panel != nil { view.reset() }
     }
 
     /// 应用已经退出，正在显示的文字不用再留着；最后那一下照常播完。
@@ -125,25 +141,33 @@ final class HUD {
     /// 在设置里换动画时完整播放一遍。
     func preview(duration: TimeInterval, appID: String? = nil) {
         dismiss()
-        previewing = Task {
-            let icon: EffectIcon?
-            if let appID, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: appID),
-                let bitmap = IconArt.bitmap(NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false))) {
-                let prepared = await Task.detached(priority: .userInitiated) { IconArt.Prepared(icon: bitmap, seed: appID) }.value
-                guard !Task.isCancelled else { return }
-                icon = EffectIcon(prepared)
-            } else {
-                icon = EffectIcon.sample
-            }
+        previewing = Task.detached(priority: .userInitiated) { [weak self] in
             guard !Task.isCancelled else { return }
-            present(for: .current)
-            view.hold(icon, message: tr("动画预览", "Effect preview"), duration: duration, startedAt: CACurrentMediaTime())
-            try? await Task.sleep(for: .seconds(duration))
-            if !Task.isCancelled { finish() }
+            let (bitmap, seed) = await Self.previewSource(appID)
+            guard !Task.isCancelled else { return }
+            let icon = bitmap.flatMap { EffectIcon(prewarming: IconArt.Prepared(icon: $0, seed: seed)) }
+            await self?.playPreview(icon, duration: duration)
         }
     }
 
+    private static func previewSource(_ appID: String?) -> (CGImage?, String) {
+        if let appID, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: appID),
+            let bitmap = IconArt.bitmap(NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false))) {
+            return (bitmap, appID)
+        }
+        return (IconArt.bitmap(EffectIcon.sampleImage), "com.apple.finder")
+    }
+
+    private func playPreview(_ icon: sending EffectIcon?, duration: TimeInterval) async {
+        guard !Task.isCancelled else { return }
+        present(for: .current)
+        view.hold(icon, message: tr("动画预览", "Effect preview"), duration: duration, startedAt: CACurrentMediaTime())
+        try? await Task.sleep(for: .seconds(duration))
+        if !Task.isCancelled { finish() }
+    }
+
     private func present(for app: NSRunningApplication) {
+        let panel = animationPanel()
         guard let screen = (FrontWindow.screen(app.processIdentifier) ?? NSScreen.main)?.frame else { return }
         let side = min(view.iconSize * view.style.reach * 2, screen.width, screen.height).rounded(.down)
         // 上一次的提示还在其他显示器或空间时，先收起再重新定位。
@@ -163,7 +187,7 @@ final class HUD {
     }
 
     private func didFinish() {
-        panel.orderOut(nil)
+        panel?.orderOut(nil)
         presentedPID = nil
     }
 
@@ -174,5 +198,30 @@ final class HUD {
                 .announcement: message.replacingOccurrences(of: "\n", with: "，"),
                 .priority: NSAccessibilityPriorityLevel.high.rawValue,
             ])
+    }
+}
+
+/// 快速切换应用时，前一次取图可能还没返回。串行处理，避免同时使用同一张 NSImage。
+private actor IconLoader {
+    func prepare(for app: NSRunningApplication) async -> sending EffectIcon? {
+        guard !Task.isCancelled, !app.isTerminated else { return nil }
+        let bitmap: CGImage?
+        if let image = app.icon {
+            guard !Task.isCancelled else { return nil }
+            bitmap = autoreleasepool {
+                guard let copy = image.copy() as? NSImage else { return nil }
+                return IconArt.bitmap(copy)
+            }
+        } else {
+            bitmap = await MainActor.run {
+                guard !Task.isCancelled, let image = NSApp.applicationIconImage else { return nil }
+                return IconArt.bitmap(image)
+            }
+        }
+        guard !Task.isCancelled, let bitmap else { return nil }
+        let seed = app.bundleIdentifier ?? app.localizedName ?? ""
+        let prepared = IconArt.Prepared(icon: bitmap, seed: seed)
+        guard !Task.isCancelled else { return nil }
+        return EffectIcon(prewarming: prepared)
     }
 }

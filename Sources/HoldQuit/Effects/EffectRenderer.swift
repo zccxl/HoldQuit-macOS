@@ -8,16 +8,21 @@ struct EffectQuad {
     var center: SIMD2<Float> = .zero
     var axisX: SIMD2<Float> = .zero
     var axisY: SIMD2<Float> = .zero
-    var unused: SIMD2<Float> = .zero
+    var kind: UInt32 = 0
+    var additive: UInt32 = 0
     var color: SIMD4<Float> = .one
     var p: SIMD4<Float> = .zero
     var q: SIMD4<Float> = .zero
-    var kind: UInt32 = 0
-    var additive: UInt32 = 0
-    var pad: SIMD2<UInt32> = .zero
 
-    /// 圆环和光轨。
-    var isArc: Bool { kind == 2 || kind == 3 || kind == 15 }
+    /// 与 shapeFragment、arcFragment、effectFragment 的分支对应。
+    enum Batch { case shape, arc, effect }
+    var batch: Batch {
+        switch kind {
+        case 2, 3, 15: .arc
+        case 0, 1, 4...7, 16: .shape
+        default: .effect
+        }
+    }
 }
 
 struct EffectVertex {
@@ -41,7 +46,8 @@ final class EffectRenderer: Sendable {
 
     let device: any MTLDevice
     private let queue: any MTLCommandQueue
-    private let quads: any MTLRenderPipelineState
+    private let effects: any MTLRenderPipelineState
+    private let shapes: any MTLRenderPipelineState
     private let arcs: any MTLRenderPipelineState
     private let triangles: any MTLRenderPipelineState
     private let dust: any MTLRenderPipelineState
@@ -70,8 +76,9 @@ final class EffectRenderer: Sendable {
                 c.destinationAlphaBlendFactor = .oneMinusSource1Alpha
                 return try device.makeRenderPipelineState(descriptor: d)
             }
-            quads = try pipeline("quad", fragment: "quad")
-            arcs = try pipeline("arc", fragment: "quad")
+            effects = try pipeline("quad", fragment: "effect")
+            shapes = try pipeline("quad", fragment: "shape")
+            arcs = try pipeline("arc", fragment: "arc")
             triangles = try pipeline("triangle", fragment: "triangle")
             dust = try pipeline("dust", fragment: "triangle")
         } catch {
@@ -161,48 +168,56 @@ final class EffectRenderer: Sendable {
         encoder.setFragmentBytes(&info, length: MemoryLayout.size(ofValue: info), index: 1)
         encoder.setFragmentTexture(icon, index: 0)
 
-        func drawQuads(_ list: [EffectQuad]) -> Bool {
-            guard !list.isEmpty else { return true }
-            let length = list.count * MemoryLayout<EffectQuad>.stride
-            // Metal 可直接复制小于 4 KiB 的临时数据，省下每帧为小批次创建缓冲区的开销。
-            if length < 4096 {
-                encoder.setVertexBytes(list, length: length, index: 0)
-                encoder.setFragmentBytes(list, length: length, index: 0)
-            } else {
-                guard let buffer = buffer(list) else { return false }
-                encoder.setVertexBuffer(buffer, offset: 0, index: 0)
-                encoder.setFragmentBuffer(buffer, offset: 0, index: 0)
+        // 每批直接交给 Metal 复制，避免逐帧分配临时 MTLBuffer。只合并相邻图形以保持混合顺序。
+        let inlineBytes = 4096
+        func drawQuads(_ list: [EffectQuad]) {
+            list.withUnsafeBufferPointer { data in
+                guard let base = data.baseAddress else { return }
+                let stride = MemoryLayout<EffectQuad>.stride
+                let limit = inlineBytes / stride
+                var start = 0
+                while start < data.count {
+                    let batch = data[start].batch
+                    var end = start + 1
+                    while end < data.count, data[end].batch == batch { end += 1 }
+                    switch batch {
+                    case .arc: encoder.setRenderPipelineState(arcs)
+                    case .shape: encoder.setRenderPipelineState(shapes)
+                    case .effect: encoder.setRenderPipelineState(effects)
+                    }
+                    while start < end {
+                        let count = min(limit, end - start)
+                        encoder.setVertexBytes(base + start, length: count * stride, index: 0)
+                        encoder.drawPrimitives(
+                            type: .triangleStrip, vertexStart: 0, vertexCount: batch == .arc ? 82 : 4, instanceCount: count)
+                        start += count
+                    }
+                }
             }
-            // 前后顺序不能变，所以把连续的同类图形并成一批。
-            var start = 0
-            while start < list.count {
-                let isArc = list[start].isArc
-                var end = start + 1
-                while end < list.count, list[end].isArc == isArc { end += 1 }
-                encoder.setRenderPipelineState(isArc ? arcs : quads)
-                encoder.drawPrimitives(
-                    type: .triangleStrip, vertexStart: 0, vertexCount: isArc ? 82 : 4, instanceCount: end - start,
-                    baseInstance: start)
-                start = end
-            }
-            return true
         }
-        guard drawQuads(frame.under) else { return false }
+        drawQuads(frame.under)
         if !frame.triangles.isEmpty {
-            guard let buffer = buffer(frame.triangles) else { return false }
             encoder.setRenderPipelineState(triangles)
-            encoder.setVertexBuffer(buffer, offset: 0, index: 0)
-            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: frame.triangles.count)
+            frame.triangles.withUnsafeBufferPointer { data in
+                guard let base = data.baseAddress else { return }
+                let stride = MemoryLayout<EffectVertex>.stride
+                // 在完整的三角形边界拆批。
+                let limit = inlineBytes / (3 * stride) * 3
+                var start = 0
+                while start < data.count {
+                    let count = min(limit, data.count - start)
+                    encoder.setVertexBytes(base + start, length: count * stride, index: 0)
+                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: count)
+                    start += count
+                }
+            }
         }
         if var info = frame.dust {
             encoder.setRenderPipelineState(dust)
             encoder.setVertexBytes(&info, length: MemoryLayout.size(ofValue: info), index: 0)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: 72 * 72)
         }
-        return drawQuads(frame.over)
-    }
-
-    private func buffer<T: BitwiseCopyable>(_ list: [T]) -> (any MTLBuffer)? {
-        device.makeBuffer(bytes: list, length: MemoryLayout<T>.stride * list.count, options: .storageModeShared)
+        drawQuads(frame.over)
+        return true
     }
 }

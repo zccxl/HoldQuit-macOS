@@ -21,12 +21,20 @@ cp "dist/$file" "$stage/"
 feed="$stage/appcast.xml"
 "$tools/sign_update" --account "$account" --verify "$feed"
 read_xml() { xmllint --xpath "string($1)" "$feed"; }
+check_xml() {
+  local actual
+  actual=$(read_xml "$1")
+  if [[ "$actual" != "$2" ]]; then
+    echo "Appcast mismatch at $1: expected $2, got $actual" >&2
+    exit 1
+  fi
+}
 item=/rss/channel/item
-[[ "$(read_xml '/rss/channel/*[local-name()="bundleIdentifier"]')" == "$account" ]]
-[[ "$(read_xml "$item/*[local-name()='shortVersionString']")" == "$version" ]]
-[[ "$(read_xml "$item/*[local-name()='version']")" == "$build" ]]
-[[ "$(read_xml "$item/enclosure/@url")" == "$prefix$file" ]]
-[[ "$(read_xml "$item/enclosure/@length")" == "$(stat -f %z "dist/$file")" ]]
+check_xml '/rss/channel/*[local-name()="bundleIdentifier"]' "$account"
+check_xml "$item/*[local-name()='shortVersionString']" "$version"
+check_xml "$item/*[local-name()='version']" "$build"
+check_xml "$item/enclosure/@url" "$prefix$file"
+check_xml "$item/enclosure/@length" "$(stat -f %z "dist/$file")"
 signature=$(read_xml "$item/enclosure/@*[local-name()='edSignature']")
 "$tools/sign_update" --account "$account" --verify "dist/$file" "$signature"
 mv "$feed" docs/appcast.xml

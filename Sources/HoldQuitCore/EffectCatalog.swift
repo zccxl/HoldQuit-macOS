@@ -1,7 +1,7 @@
 import Foundation
 
 /// 从同一份快照选择默认动画和应用覆盖。包暂时缺失时保留用户保存的 ID。
-package struct EffectCatalog: Sendable {
+package struct EffectCatalog: Equatable, Sendable {
     /// 编辑器保留打开时的原文，避免覆盖外部编辑器的新版本。
     package struct Source: Equatable, Sendable {
         package let file: URL
@@ -93,40 +93,43 @@ package struct EffectCatalog: Sendable {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let previous = Dictionary(uniqueKeysWithValues: sources.values.map { ($0.file, $0) })
             // 有重名时，已经加载的包优先。首次启动按路径排序以获得确定的结果。
-            let paths = try Self.packageFiles(in: directory).sorted { lhs, rhs in
-                if (previous[lhs] != nil) != (previous[rhs] != nil) { return previous[lhs] != nil }
-                return lhs.path < rhs.path
-            }
+            let packages = try Self.packageFiles(in: directory)
+                .map { (url: $0, path: $0.path, saved: previous[$0]) }
+                .sorted { ($0.saved == nil ? 1 : 0, $0.path) < ($1.saved == nil ? 1 : 0, $1.path) }
             var next: [String: Source] = [:]
             var errors: [String] = []
             let reserved = Set(builtins.map(\.id))
-            for url in paths.prefix(Self.limit) {
+            for (url, _, saved) in packages.prefix(Self.limit) {
                 let name = url.deletingLastPathComponent().lastPathComponent
                 do {
                     let data = try Self.contents(of: url)
-                    let effect: EffectManifest
-                    if let saved = previous[url], data == saved.data {
-                        effect = saved.effect
+                    let source: Source
+                    if let saved, data == saved.data {
+                        source = saved
                     } else {
-                        effect = try EffectManifest.decode(data)
+                        source = Source(file: url, data: data, effect: try EffectManifest.decode(data))
                     }
-                    guard !reserved.contains(effect.id), next[effect.id] == nil else {
-                        throw EffectError(tr("动画 ID \(effect.id) 已存在", "Effect ID \(effect.id) already exists."))
+                    let id = source.effect.id
+                    guard !reserved.contains(id), next[id] == nil else {
+                        throw EffectError(tr("动画 ID \(id) 已存在", "Effect ID \(id) already exists."))
                     }
-                    next[effect.id] = Source(file: url, data: data, effect: effect)
+                    next[id] = source
                 } catch {
                     errors.append("\(name) · \(error.localizedDescription)")
-                    if let saved = previous[url], next[saved.effect.id] == nil, !reserved.contains(saved.effect.id) {
+                    if let saved, next[saved.effect.id] == nil, !reserved.contains(saved.effect.id) {
                         next[saved.effect.id] = saved
                     }
                 }
             }
-            if paths.count > Self.limit { errors.append(tr("最多加载 \(Self.limit) 个自定义动画目录", "Only \(Self.limit) custom effect folders can be loaded.")) }
-            custom = next.values.map(\.effect).sorted {
-                let order = $0.name.localizedStandardCompare($1.name)
-                return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+            if packages.count > Self.limit { errors.append(tr("最多加载 \(Self.limit) 个自定义动画目录", "Only \(Self.limit) custom effect folders can be loaded.")) }
+            // 磁盘内容没变时沿用排好的列表。
+            if next != sources {
+                custom = next.values.map(\.effect).sorted {
+                    let order = $0.name.localizedStandardCompare($1.name)
+                    return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+                }
+                sources = next
             }
-            sources = next
             issues = errors
         } catch {
             issues = [error.localizedDescription]

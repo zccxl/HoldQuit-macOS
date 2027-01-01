@@ -14,13 +14,54 @@ struct EffectIcon {
         self.texture = texture
     }
 
+    /// 预热时把缩略层一起写进纹理，避免为没有播放动画的应用启动 GPU 命令。
+    init?(prewarming prepared: consuming IconArt.Prepared) {
+        guard let device = EffectRenderer.shared?.device else { return nil }
+        let side = IconArt.side
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba8Unorm, width: side, height: side, mipmapped: true)
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
+
+        art = prepared.art
+        var pixels = prepared.pixels
+        pixels.withUnsafeMutableBytes { bytes in
+            for level in 0..<texture.mipmapLevelCount {
+                let width = side >> level
+                if level > 0 { Self.downsample(bytes, to: width) }
+                texture.replace(
+                    region: MTLRegionMake2D(0, 0, width, width), mipmapLevel: level,
+                    withBytes: bytes.baseAddress!, bytesPerRow: width * 4)
+            }
+        }
+        self.texture = texture
+    }
+
+    /// 预乘 RGBA 的 2×2 均值原地写回。每次读取两行中相邻的两个像素，写入位置始终在它们之前。
+    private static func downsample(_ bytes: UnsafeMutableRawBufferPointer, to width: Int) {
+        let rowBytes = width * 2 * 4
+        for y in 0..<width {
+            for x in 0..<width {
+                let i = y * 2 * rowBytes + x * 8
+                let top = bytes.loadUnaligned(fromByteOffset: i, as: SIMD8<UInt8>.self)
+                let bottom = bytes.loadUnaligned(fromByteOffset: i + rowBytes, as: SIMD8<UInt8>.self)
+                let columns = SIMD8<UInt16>(truncatingIfNeeded: top) &+ SIMD8<UInt16>(truncatingIfNeeded: bottom)
+                let sum = columns.lowHalf &+ columns.highHalf
+                // 恰好一半时舍入到偶数，避免多级缩小后整体变亮。
+                let rounding = (sum &>> 2) & 1
+                let average = SIMD4<UInt8>(truncatingIfNeeded: (sum &+ 1 &+ rounding) &>> 2)
+                bytes.storeBytes(of: average, toByteOffset: (y * width + x) * 4, as: SIMD4<UInt8>.self)
+            }
+        }
+    }
+
     @MainActor init?(_ image: NSImage, seed: String) {
         guard let bitmap = IconArt.bitmap(image) else { return nil }
         self.init(IconArt.Prepared(icon: bitmap, seed: seed))
     }
 
-    @MainActor static let sampleImage = NSWorkspace.shared.icon(forFile: "/System/Library/CoreServices/Finder.app")
-    @MainActor static let sample = EffectIcon(sampleImage, seed: "com.apple.finder")
+    @MainActor static var sampleImage: NSImage {
+        NSWorkspace.shared.icon(forFile: "/System/Library/CoreServices/Finder.app")
+    }
 }
 
 /// 屏幕正中央的动画。只在播放时运行，播完就停下。
@@ -306,15 +347,27 @@ final class EffectView: NSView {
         return canvas
     }
 
+    private func canvasFrame(_ canvas: CAMetalLayer) -> CGRect {
+        switch phase {
+        case .leaving: return canvas.frame
+        case .still: break
+        default: if !calm { return bounds }
+        }
+        // 静止提示和减弱动态效果只画图标与投影，给最大回弹留出余量，按整点对齐。
+        let inset = max(0, (bounds.width / 2 - iconSize).rounded(.down))
+        return bounds.insetBy(dx: inset, dy: inset)
+    }
+
     private func layoutContents() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let scale = window?.backingScaleFactor ?? 2
         if icon != nil {
             let canvas = metal ?? makeCanvas()
-            canvas.frame = bounds
+            let frame = canvasFrame(canvas)
+            canvas.frame = frame
             canvas.contentsScale = scale
-            canvas.drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+            canvas.drawableSize = CGSize(width: frame.width * scale, height: frame.height * scale)
         } else {
             metal?.removeFromSuperlayer()
             metal = nil

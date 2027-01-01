@@ -7,12 +7,15 @@ enum FrontWindow {
 
     /// 窗口所在的屏幕。`NSScreen.main` 在切换屏幕后会滞后，不能只靠它。
     static func screen(_ pid: pid_t) -> NSScreen? {
+        // 只有一块屏幕时不用查窗口列表，这个查询要等窗口服务器答复。
+        let screens = NSScreen.screens
+        guard screens.count > 1 else { return screens.first }
         guard let rect = bounds(pid, includeFullScreenOverlays: true) else { return nil }
         func overlap(_ screen: NSScreen) -> CGFloat {
             let shared = screen.frame.intersection(rect)
             return shared.isNull ? 0 : shared.width * shared.height
         }
-        return NSScreen.screens.filter { overlap($0) > 0 }.max { overlap($0) < overlap($1) }
+        return screens.filter { overlap($0) > 0 }.max { overlap($0) < overlap($1) }
     }
 
     private static func bounds(_ pid: pid_t, includeFullScreenOverlays: Bool = false) -> CGRect? {
